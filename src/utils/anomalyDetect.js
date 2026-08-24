@@ -3,9 +3,9 @@
  *   1. 缺失时长（标准工时/工作时长为空或非数字）
  *   2. 缺失交货日期（交货日期为空）
  *   3. 数量异常（订单数量 <= 0 或非数字）
- *   4. 待排产订单缺失时长（跨 Sheet 关联 materialInfo 检测）
- *   5. 待排产订单缺失模具（跨 Sheet 关联 moldProductRelInfo 检测）
- *   6. 待排产订单缺失设备（跨 Sheet 关联 moldProductRelInfo + deviceMoldRelInfo 检测）
+ *   4. 待排程订单缺失时长（跨 Sheet 关联 materialInfo 检测）
+ *   5. 待排程订单缺失模具（跨 Sheet 关联 moldProductRelInfo 检测）
+ *   6. 待排程订单缺失设备（跨 Sheet 关联 moldProductRelInfo + deviceMoldRelInfo 检测）
  *
  * 关键原则：只有当 Sheet 的 columns 中包含该字段时才检测，
  * 避免对没有该字段的 Sheet（如设备信息、工作日历）误报异常。
@@ -84,7 +84,7 @@ export function detectRowAnomalies(row, sheetName, columns) {
 }
 
 /**
- * 跨 Sheet 检测待排产订单信息（pendingOrderInfo）的缺失时长异常。
+ * 跨 Sheet 检测待排程订单信息（pendingOrderInfo）的缺失时长异常。
  *
  * 关联逻辑：
  *   - pendingOrderInfo.materialCode → materialInfo.materialCode
@@ -181,7 +181,7 @@ function addAnomaly(item, anomalyText) {
 }
 
 /**
- * 跨 Sheet 检测待排产订单信息（pendingOrderInfo）的缺失模具异常。
+ * 跨 Sheet 检测待排程订单信息（pendingOrderInfo）的缺失模具异常。
  *
  * 关联逻辑：
  *   - pendingOrderInfo.materialCode → moldProductRelInfo.productCode
@@ -255,7 +255,7 @@ export function detectPendingOrderMissingMold(
 }
 
 /**
- * 跨 Sheet 检测待排产订单信息（pendingOrderInfo）的缺失设备异常。
+ * 跨 Sheet 检测待排程订单信息（pendingOrderInfo）的缺失设备异常。
  *
  * 关联逻辑（两次关联）：
  *   第一步：pendingOrderInfo.materialCode → moldProductRelInfo.productCode → 获取 moldCode
@@ -366,7 +366,7 @@ export function detectPendingOrderMissingDevice(
 }
 
 /**
- * 对待排产订单信息（pendingOrderInfo）执行全部三项跨 Sheet 异常检测：
+ * 对待排程订单信息（pendingOrderInfo）执行全部三项跨 Sheet 异常检测：
  *   缺失时长、缺失模具、缺失设备
  *
  * @param {Array} pendingOrderRows - pendingOrderInfo 的 annotated 数组

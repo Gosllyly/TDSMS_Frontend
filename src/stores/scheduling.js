@@ -82,7 +82,7 @@ export const useSchedulingStore = defineStore('scheduling', () => {
     clearSession()
   }
 
-  // 进入 APS 排产信息档案页前的来源工作流路径（供"新建任务"标签返回原页面）
+  // 进入 APS 排程信息档案页前的来源工作流路径（供"新建任务"标签返回原页面）
   // 仅工作流路径才记录；非工作流来源（如账号管理）不记录，保持 null
   const apsOriginPath = ref(saved?.apsOriginPath ?? null)
   // 记录来源路径并立即持久化，防止在档案页刷新后丢失
@@ -90,8 +90,8 @@ export const useSchedulingStore = defineStore('scheduling', () => {
     apsOriginPath.value = path
     persistState()
   }
-  // 当前求解流程所选用的 APS 排产信息档案方案 id（来自数据上传页下拉选择），
-  // 供模型构建页「前往APS排产信息档案」跳转时选中同一方案
+  // 当前求解流程所选用的 APS 排程信息档案方案 id（来自数据上传页下拉选择），
+  // 供模型构建页「前往APS排程信息档案」跳转时选中同一方案
   const apsArchiveId = ref(saved?.apsArchiveId ?? null)
 
   // —— 任务数据 ——
@@ -205,7 +205,7 @@ export const useSchedulingStore = defineStore('scheduling', () => {
   const fileName = ref(saved?.fileName ?? '') // 上传文件名称（与 taskId 同级）
 
   // —— 模型构建新结构配置（生产规则 + 人员容量，仅用于页面展示与持久化） ——
-  // 1. 排产时间设置（必填：不允许自动填充默认值，首次进入须手动选择）
+  // 1. 排程时间设置（必填：不允许自动填充默认值，首次进入须手动选择）
   const productionMonth = ref(saved?.productionMonth ?? null)
   // 2. 生产规则配置
   const continuousRunLimit = ref(saved?.continuousRunLimit ?? 5.5) // 连续运行上限（天）
@@ -563,7 +563,7 @@ export const useSchedulingStore = defineStore('scheduling', () => {
     if (optimal) {
       isOptimal.value = true
       solveStatus.value = 'done'
-      pushLog('已找到最优排产方案。', 'suffix')
+      pushLog('已找到最优排程方案。', 'suffix')
     } else {
       solveStatus.value = 'stopped'
       pushLog('已达到最大求解时间。', 'suffix')
@@ -749,7 +749,7 @@ export const useSchedulingStore = defineStore('scheduling', () => {
   }
 
   /**
-   * 重置排产时间字段为默认值
+   * 重置排程时间字段为默认值
    * 用于进入模型构建页时自动填充默认时间
    */
   function resetScheduleDefaults() {

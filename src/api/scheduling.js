@@ -5,10 +5,10 @@ import request from './request'
  * 所有接口路径及参数均依据《片剂药物智能排程系统》接口文档定义
  */
 
-// ========== APS 排产信息档案模块 ==========
+// ========== APS 排程信息档案模块 ==========
 
 /**
- * 下载 APS 排产信息模板
+ * 下载 APS 排程信息模板
  * GET /aps/template
  * @returns {Promise} Excel 文件流
  */

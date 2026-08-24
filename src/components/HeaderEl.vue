@@ -4,7 +4,7 @@
       <span class="brand-name">片剂药物智能排程系统</span>
     </div>
     <div class="right">
-      <!-- 顶部一级导航 Tab：新建任务 / APS排产信息档案 -->
+      <!-- 顶部一级导航 Tab：新建任务 / APS排程信息档案 -->
       <div class="header-tabs">
         <div
           class="header-tab"
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
     align-items: center;
     gap: 24px;
 
-    // 顶部一级导航 Tab：新建任务 / APS排产信息档案
+    // 顶部一级导航 Tab：新建任务 / APS排程信息档案
     .header-tabs {
       padding-right: 24px;
       display: flex;

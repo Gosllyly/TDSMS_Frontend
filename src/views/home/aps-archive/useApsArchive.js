@@ -155,7 +155,7 @@ function mapItemToRow(item) {
 }
 
 /**
- * APS 排产信息档案 - 页面逻辑组合式函数
+ * APS 排程信息档案 - 页面逻辑组合式函数
  * 支持多方案隔离：切换方案时自动保存/恢复各自的上传状态与表格数据
  */
 export function useApsArchive() {
@@ -801,7 +801,7 @@ export function useApsArchive() {
     'isProcurement',
     'annualSales',
   ]
-  // 模板首行（合并组表头）与次行（字段表头），与 docs/APS排产信息.xlsx 保持一致
+  // 模板首行（合并组表头）与次行（字段表头），与 docs/APS排程信息.xlsx 保持一致
   const APS_HEADER_ROW1 = [
     '品种',
     '包装规格',
@@ -925,7 +925,7 @@ export function useApsArchive() {
     })
   }
 
-  // 下载模板：调用后端接口获取 APS 排产信息模板文件
+  // 下载模板：调用后端接口获取 APS 排程信息模板文件
   async function onDownloadTemplate() {
     try {
       const res = await downloadApsTemplate()
@@ -934,7 +934,7 @@ export function useApsArchive() {
         ElMessage.error('模板下载失败，未获取到文件流')
         return
       }
-      const filename = extractFilename(res) || 'APS排产信息模板.xlsx'
+      const filename = extractFilename(res) || 'APS排程信息模板.xlsx'
       downloadBlob(blob, filename)
       ElMessage.success('模板下载成功')
     } catch (err) {

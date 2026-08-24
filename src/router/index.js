@@ -44,7 +44,7 @@ const routes = [
         meta: { standalone: true, requireAdmin: true },
       },
       {
-        // APS 排产信息档案：顶部 Tab 入口，目标独立于工作流流程
+        // APS 排程信息档案：顶部 Tab 入口，目标独立于工作流流程
         path: '/aps-archive',
         name: 'ApsArchive',
         component: () => import('@/views/home/aps-archive/ApsArchive.vue'),

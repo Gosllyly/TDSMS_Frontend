@@ -2,7 +2,7 @@
   <div class="aps-archive-page">
     <!-- 页面标题与说明 -->
     <div class="page-header">
-      <h2 class="page-title">APS排产信息档案</h2>
+      <h2 class="page-title">APS排程信息档案</h2>
       <p class="page-desc">维护药品生产工艺与产能基础信息，作为排程算法的输入依据</p>
     </div>
 

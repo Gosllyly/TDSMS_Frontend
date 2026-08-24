@@ -12,40 +12,38 @@
       </el-radio-group>
     </div>
 
-    <!-- APS 排产信息档案选择 -->
-        <div class="aps-archive-row">
-          <span class="aps-archive-label">APS排产信息档案<span class="required">*</span></span>
-          <el-select
-            v-model="apsArchiveId"
-            class="aps-archive-select"
-            placeholder="请选择"
-            clearable
-            :loading="apsArchiveLoading"
-            @change="onApsArchiveChange"
-          >
-            <el-option
-              v-for="opt in apsArchiveOptions"
-              :key="opt.value"
-              :label="opt.label"
-              :value="opt.value"
-            />
-            <!-- 新增方案入口：选中后跳转到 APS 排产信息档案管理页面 -->
-            <el-option :value="APS_ARCHIVE_ADD">
-              <span class="aps-archive-add-option">新增方案 + </span>
-            </el-option>
-          </el-select>
-        </div>
+    <!-- APS 排程信息档案选择 -->
+    <div class="aps-archive-row">
+      <span class="aps-archive-label">APS排程信息档案<span class="required">*</span></span>
+      <el-select
+        v-model="apsArchiveId"
+        class="aps-archive-select"
+        placeholder="请选择"
+        clearable
+        :loading="apsArchiveLoading"
+        @change="onApsArchiveChange"
+      >
+        <el-option
+          v-for="opt in apsArchiveOptions"
+          :key="opt.value"
+          :label="opt.label"
+          :value="opt.value"
+        />
+        <!-- 新增方案入口：选中后跳转到 APS 排程信息档案管理页面 -->
+        <el-option :value="APS_ARCHIVE_ADD">
+          <span class="aps-archive-add-option">新增方案 + </span>
+        </el-option>
+      </el-select>
+    </div>
 
-                <!-- 上传区域标题 -->
-        <div class="upload-section-title">
-          药业车间分解编排计划上传<span class="required">*</span>
-        </div>
+    <!-- 上传区域标题 -->
+    <div class="upload-section-title">药业车间分解编排计划上传<span class="required">*</span></div>
     <div
       v-loading="navigating || uploading"
       element-loading-text="文件上传中，请稍等"
       class="upload-main-card"
     >
-      <div v-show="importMode === 'manual'" class="manual-upload-view">       
+      <div v-show="importMode === 'manual'" class="manual-upload-view">
         <div
           class="upload-area"
           :class="{ 'upload-area-dragover': uploadDragOver }"
@@ -320,7 +318,7 @@ const {
 
     // 操作按钮自定义颜色
     .btn-import {
-      color: #004AA9; // 深蓝色
+      color: #004aa9; // 深蓝色
       font-weight: bold;
       margin-right: 12px;
       &:hover {

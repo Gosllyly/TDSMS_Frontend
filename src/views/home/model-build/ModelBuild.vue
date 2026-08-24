@@ -11,7 +11,7 @@
         <span class="department-name">部门</span>
         <span class="required-mark">*</span>
         <span class="department-colon">：</span>
-        <span class="department-desc">请选择本次排产对应的生产车间，仅可选择一个车间。</span>
+        <span class="department-desc">请选择本次排程对应的生产车间，仅可选择一个车间。</span>
       </div>
       <div class="department-select-row">
         <el-select
@@ -28,18 +28,18 @@
     </div>
 
     <div class="model-build-container">
-      <!-- 1. 排产时间设置 -->
+      <!-- 1. 排程时间设置 -->
       <div class="section">
         <div class="section-title">
           <span class="section-num">1</span>
-          <span>排产时间设置</span>
+          <span>排程时间设置</span>
           <span class="required-mark">*</span>
         </div>
 
         <div class="time-settings-grid">
           <div class="setting-item setting-item--narrow">
             <div class="setting-content">
-              <span class="setting-name">排产月份</span>
+              <span class="setting-name">排程月份</span>
               <el-date-picker
                 v-model="schedulingStore.productionMonth"
                 type="month"
@@ -164,7 +164,7 @@
                 <span class="rule-unit">班时</span>
               </div>
             </div>
-            <div class="rule-hint">设置自然时间与生产班次的换算规则，用于排产过程中时间计算。</div>
+            <div class="rule-hint">设置自然时间与生产班次的换算规则，用于排程过程中时间计算。</div>
           </div>
         </div>
       </div>
@@ -283,7 +283,7 @@
       <div class="match-check-tips">
         <el-icon class="match-check-icon"><Warning /></el-icon>
         <span class="match-check-text">
-          检测到部分【存货名称+规格】在APS排产信息表中未找到对应的【品种+包装规格】，这些记录将不会参与本次求解。
+          检测到部分【存货名称+规格】在APS排程信息表中未找到对应的【品种+包装规格】，这些记录将不会参与本次求解。
         </span>
       </div>
       <div class="match-check-count">
@@ -342,7 +342,7 @@
       <div class="match-check-footer">
         <el-button @click="closeMatchCheckDialog">取消求解</el-button>
         <el-button @click="handleContinueSolveSkip"> 继续求解（跳过缺失项） </el-button>
-        <el-button type="primary" @click="handleGoToApsArchive">前往APS排产信息档案</el-button>
+        <el-button type="primary" @click="handleGoToApsArchive">前往APS排程信息档案</el-button>
       </div>
     </template>
   </el-dialog>

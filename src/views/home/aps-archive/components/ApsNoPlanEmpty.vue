@@ -45,8 +45,8 @@
         <circle cx="165" cy="140" r="3" fill="#dbe5f1" />
       </svg>
     </div>
-    <div class="aps-no-plan-empty-title">当前暂无排产方案</div>
-    <div class="aps-no-plan-empty-sub">请先新增方案，创建方案后才可导入表格并维护排产信息</div>
+    <div class="aps-no-plan-empty-title">当前暂无排程方案</div>
+    <div class="aps-no-plan-empty-sub">请先新增方案，创建方案后才可导入表格并维护排程信息</div>
     <el-button class="aps-btn-add-plan-empty" type="primary" :icon="Plus" @click="onAddPlan">
       新增方案
     </el-button>

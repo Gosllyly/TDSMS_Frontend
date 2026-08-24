@@ -32,7 +32,7 @@ export function useDataUpload() {
   // ==================== 导入模式 ====================
   const importMode = ref('manual')
 
-  // APS 排产信息档案选择：选项由全局 aps store 提供（登录后统一拉取，各页面复用，避免重复请求）
+  // APS 排程信息档案选择：选项由全局 aps store 提供（登录后统一拉取，各页面复用，避免重复请求）
   const router = useRouter()
   const apsArchiveId = ref('')
   const apsStore = useApsStore()
@@ -41,7 +41,7 @@ export function useDataUpload() {
   // 「新增方案」特殊选项值，用于触发跳转而非真正选中
   const APS_ARCHIVE_ADD = '__add__'
 
-  // 下拉框变化：选择「新增方案」时跳转到 APS 排产信息档案管理页面
+  // 下拉框变化：选择「新增方案」时跳转到 APS 排程信息档案管理页面
   function onApsArchiveChange(val) {
     if (val === APS_ARCHIVE_ADD) {
       // 跳转前清空选择，避免「新增方案」作为档案被记录
@@ -51,7 +51,7 @@ export function useDataUpload() {
       router.push('/aps-archive')
       return
     }
-    // 记录当前求解流程所选用的档案方案 id，供模型构建页「前往APS排产信息档案」选中同一方案
+    // 记录当前求解流程所选用的档案方案 id，供模型构建页「前往APS排程信息档案」选中同一方案
     schedulingStore.apsArchiveId = val
   }
 
@@ -90,17 +90,17 @@ export function useDataUpload() {
     const hasUploadedFile = Boolean(schedulingStore.uploadedFileName)
 
     if (!hasApsArchive && !hasUploadedFile) {
-      ElMessage.warning('当前缺少 APS 排产信息档案及药业车间分解编排计划，请完成上传后继续。')
+      ElMessage.warning('当前缺少 APS 排程信息档案及药业车间分解编排计划，请完成上传后继续。')
       return
     }
     if (!hasApsArchive) {
-      ElMessage.warning('当前未选择 APS 排产信息档案方案，请选择后继续。')
+      ElMessage.warning('当前未选择 APS 排程信息档案方案，请选择后继续。')
       return
     }
     // 草稿方案未保存为档案，无真实 archiveId，需先到档案页保存后才能继续
     if (isSelectedPlanDraft()) {
       ElMessage.warning(
-        '所选方案尚未保存为档案，请先在「APS排产信息档案」页上传 Excel 并保存后再继续。',
+        '所选方案尚未保存为档案，请先在「APS排程信息档案」页上传 Excel 并保存后再继续。',
       )
       return
     }
@@ -164,15 +164,15 @@ export function useDataUpload() {
       return
     }
 
-    // 强制选择机制：上传文件前必须先选择一个 APS 排产信息档案方案
+    // 强制选择机制：上传文件前必须先选择一个 APS 排程信息档案方案
     if (!apsArchiveId.value) {
-      ElMessage.warning('请先选择 APS 排产信息档案方案')
+      ElMessage.warning('请先选择 APS 排程信息档案方案')
       return
     }
     // 草稿方案未保存为档案，无真实 archiveId，拦截上传
     if (isSelectedPlanDraft()) {
       ElMessage.warning(
-        '所选方案尚未保存为档案，请先在「APS排产信息档案」页上传 Excel 并保存后再上传计划文件',
+        '所选方案尚未保存为档案，请先在「APS排程信息档案」页上传 Excel 并保存后再上传计划文件',
       )
       return
     }
@@ -463,7 +463,7 @@ export function useDataUpload() {
     activeTab,
     // radio
     importMode,
-    // APS 排产信息档案
+    // APS 排程信息档案
     apsArchiveId,
     apsArchiveOptions,
     apsArchiveLoading,

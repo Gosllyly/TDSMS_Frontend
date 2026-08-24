@@ -149,7 +149,7 @@ export function useModelBuild() {
   // 必填字段校验规则（标签与页面展示一致，用于实时校验与缺失提示）
   const REQUIRED_FIELD_CHECKS = [
     { label: '部门', value: () => schedulingStore.selectedDepartment },
-    { label: '排产月份', value: () => schedulingStore.productionMonth },
+    { label: '排程月份', value: () => schedulingStore.productionMonth },
     { label: '连续运行上限', value: () => schedulingStore.continuousRunLimit },
     { label: '大清场', value: () => schedulingStore.cleaningTimeLarge },
     { label: '小清场', value: () => schedulingStore.cleaningTimeSmall },
@@ -186,26 +186,26 @@ export function useModelBuild() {
     schedulingStore.priority = 0
   }
 
-  // 校验部门选择与排产月份初始状态必须为空：
+  // 校验部门选择与排程月份初始状态必须为空：
   // 若有持久化残留等非空值，强制置空，确保用户必须手动选择、不自动填充任何默认值
   function ensureRequiredSelectsEmpty() {
     if (schedulingStore.selectedDepartment || schedulingStore.productionMonth) {
       schedulingStore.selectedDepartment = ''
       schedulingStore.productionMonth = null
-      console.warn('[model-build] 部门/排产月份初始值校验未通过，已强制置空')
+      console.warn('[model-build] 部门/排程月份初始值校验未通过，已强制置空')
     }
   }
 
-  // 进入模型构建页时自动重置排产时间默认值
+  // 进入模型构建页时自动重置排程时间默认值
   // 仅 idle（首次进入）和 done（已完成）时重置；stopped 保留用户设置以便二次修改
   onMounted(() => {
-    // 从 APS 排产信息档案页返回：apsOriginPath 记录了进入档案页前的工作流路径，
-    // 此时必须保留用户已填写的输入（部门/排产月份等），不重置、不强制清空
+    // 从 APS 排程信息档案页返回：apsOriginPath 记录了进入档案页前的工作流路径，
+    // 此时必须保留用户已填写的输入（部门/排程月份等），不重置、不强制清空
     const isReturnFromAps = schedulingStore.apsOriginPath === router.currentRoute.value.path
     if (isReturnFromAps) return
     if (schedulingStore.solveStatus === 'idle' || schedulingStore.solveStatus === 'done') {
       schedulingStore.resetScheduleDefaults()
-      // 页面加载后立即校验：部门与排产月份初始状态必须为空
+      // 页面加载后立即校验：部门与排程月份初始状态必须为空
       ensureRequiredSelectsEmpty()
     }
   })
@@ -326,12 +326,12 @@ export function useModelBuild() {
       return
     }
 
-    // 校验排产时间规则（交期相关，页面默认有效，保留兜底）
+    // 校验排程时间规则（交期相关，页面默认有效，保留兜底）
     if (hasTimeRuleError.value) {
       if (hasDeadlineDateError.value) {
         ElMessage.error('订单不确定性交期不能早于订单加工开始时间')
       } else if (hasIntervalError.value) {
-        ElMessage.error('时间过短，无法满足排产需求')
+        ElMessage.error('时间过短，无法满足排程需求')
       }
       return
     }
@@ -481,7 +481,7 @@ export function useModelBuild() {
     }
   }
 
-  // 弹窗中点击「前往APS排产信息档案」：关闭弹窗并跳转档案页
+  // 弹窗中点击「前往APS排程信息档案」：关闭弹窗并跳转档案页
   function handleGoToApsArchive() {
     closeMatchCheckDialog()
     // 记录来源工作流页面，供档案页"新建任务"标签返回原页面
@@ -495,7 +495,7 @@ export function useModelBuild() {
     router.push('/aps-archive')
   }
 
-  // 排产月份显示（YYYY-MM → YYYY年MM月）
+  // 排程月份显示（YYYY-MM → YYYY年MM月）
   const productionMonthText = computed(() => {
     const val = schedulingStore.productionMonth
     if (!val) return ''
@@ -529,7 +529,7 @@ export function useModelBuild() {
     schedulingStore.morningShiftCapacity = { ...MODEL_BUILD_DEFAULTS.morningShiftCapacity }
     // —— 算法求解时长配置 ——
     schedulingStore.maxSolveTime = MODEL_BUILD_DEFAULTS.maxSolveTime
-    // —— 其余参数字段清空（排产月份、部门）——
+    // —— 其余参数字段清空（排程月份、部门）——
     schedulingStore.productionMonth = null
     schedulingStore.selectedDepartment = ''
     ElMessage.success('已恢复默认参数')

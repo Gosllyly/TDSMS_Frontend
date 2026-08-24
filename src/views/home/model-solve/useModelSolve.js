@@ -47,9 +47,9 @@ export function useModelSolve() {
       case 'running':
         return '正在运行算法求解，请耐心等待结果...'
       case 'stopped':
-        return '求解已停止，您可以导出当前已搜索到的排产方案'
+        return '求解已停止，您可以导出当前已搜索到的排程方案'
       case 'done':
-        return '求解已完成，可导出最优排产结果'
+        return '求解已完成，可导出最优排程结果'
       default:
         return '系统正在准备求解任务...'
     }
@@ -120,7 +120,7 @@ export function useModelSolve() {
 
   // —— 参数配置概览面板数据（仅用于展示，不参与业务逻辑计算） ——
 
-  /** 排产月份：优先取模型构建页配置的 productionMonth（YYYY-MM），为空时回退按最早开工时间推导 */
+  /** 排程月份：优先取模型构建页配置的 productionMonth（YYYY-MM），为空时回退按最早开工时间推导 */
   const productionMonth = computed(() => {
     const val = schedulingStore.productionMonth
     if (val) {
@@ -232,7 +232,7 @@ export function useModelSolve() {
         )
       } else if (!hasPartialResult) {
         // 尚未搜索到方案：确认停止弹窗
-        await ElMessageBox.confirm('当前尚未搜索到可行排产方案，确定取消本次求解吗？', '停止确认', {
+        await ElMessageBox.confirm('当前尚未搜索到可行排程方案，确定取消本次求解吗？', '停止确认', {
           type: 'warning',
           confirmButtonText: '停止求解',
           cancelButtonText: '继续求解',
@@ -291,7 +291,7 @@ export function useModelSolve() {
     if (!canExport.value) {
       // 已停止且无可行解 → 红色错误提示
       if (schedulingStore.solveStatus === 'stopped' && !schedulingStore.hasFeasibleSolution) {
-        ElMessage.error('当前尚未搜索到可行排产方案，结果不可下载。')
+        ElMessage.error('当前尚未搜索到可行排程方案，结果不可下载。')
         return
       }
       ElMessage.warning('求解未完成或无有效结果，暂不可导出')
@@ -317,7 +317,7 @@ export function useModelSolve() {
       const a = document.createElement('a')
       a.href = url
       // 下载文件名直接使用步骤一上传的原始文件名（用户从浏览器选择的文件名称）
-      a.download = `可排产结果可视化-${schedulingStore.uploadedFileName}`
+      a.download = `可排程结果可视化-${schedulingStore.uploadedFileName}`
       a.click()
       URL.revokeObjectURL(url)
       ElMessage.success('文件导出成功')

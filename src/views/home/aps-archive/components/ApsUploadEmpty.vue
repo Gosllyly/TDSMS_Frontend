@@ -48,7 +48,7 @@
         <circle cx="160" cy="50" r="2" fill="#dbe5f1" />
       </svg>
     </div>
-    <div class="aps-upload-empty-title">当前暂无排产信息档案数据</div>
+    <div class="aps-upload-empty-title">当前暂无排程信息档案数据</div>
     <div class="aps-upload-empty-sub">请先上传Excel文件，系统将自动解析</div>
   </div>
 </template>
