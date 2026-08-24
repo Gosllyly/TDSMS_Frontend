@@ -3,7 +3,13 @@
     <!-- 顶部：导入入口栏（独立一行，按钮位于左侧） -->
     <div class="aps-import-bar">
       <div class="aps-import-bar-left">
-        <el-button class="aps-btn-import" type="primary" :icon="Upload" @click="onClickImport">
+        <el-button
+          class="aps-btn-import"
+          type="primary"
+          :icon="Upload"
+          :disabled="planState.saving"
+          @click="onClickImport"
+        >
           导入表格
         </el-button>
       </div>
@@ -14,7 +20,9 @@
       <span class="aps-remark-label">备注：</span>
       <template v-if="!planState.remarkEditing">
         <span class="aps-remark-text">{{ planRemark || '暂无备注' }}</span>
-        <el-button class="aps-btn-remark" link @click="startRemarkEdit">编辑</el-button>
+        <el-button class="aps-btn-remark" link :disabled="remarkSubmitting" @click="startRemarkEdit"
+          >编辑</el-button
+        >
       </template>
       <template v-else>
         <el-input
@@ -22,10 +30,18 @@
           class="aps-remark-input"
           placeholder="请输入备注内容"
           maxlength="100"
+          :disabled="remarkSubmitting"
           @keyup.esc="cancelRemarkEdit"
           @keyup.enter="confirmRemarkEdit"
         />
-        <el-button class="aps-btn-remark" link @click="confirmRemarkEdit">保存</el-button>
+        <el-button
+          class="aps-btn-remark"
+          link
+          :disabled="remarkSubmitting"
+          :loading="remarkSubmitting"
+          @click="confirmRemarkEdit"
+          >保存</el-button
+        >
       </template>
     </div>
 
@@ -282,6 +298,11 @@ const props = defineProps({
   planRemark: {
     type: String,
     default: '',
+  },
+  // 方案元信息（名称/备注）提交中：备注编辑区置灰 loading，禁止重复提交
+  remarkSubmitting: {
+    type: Boolean,
+    default: false,
   },
 })
 

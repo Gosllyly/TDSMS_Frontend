@@ -104,6 +104,7 @@
           :can-row-operate="canRowOperate"
           :table-loading-text="tableLoadingText"
           :plan-remark="planRemark"
+          :remark-submitting="updatingPlanId === activePlanId"
           @cancel-selection="onCancelSelection"
           @batch-delete="onBatchDelete"
           @reset-search="onResetSearch"

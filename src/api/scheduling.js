@@ -50,7 +50,11 @@ export function getApsArchiveItems(params) {
 /**
  * 新建 APS 方案（上传 Excel 文件，后端解析）
  * POST /aps/create
- * @param {FormData} formData { archiveName: string, file: File }
+ * @param {FormData} formData { archiveName: string, remark?: string, file: File, archiveId?: number }
+ *   - archiveName：方案名称（必填）
+ *   - remark：方案备注（可选，为空可不传）
+ *   - file：APS 排产信息 Excel 文件（仅支持 .xlsx / .xls）
+ *   - archiveId：覆盖保存已存在方案时传入（可选，首次创建不传）
  * @returns {Promise} data: { archiveId, archiveName, sourceFileName, dataCount, ... }
  */
 export function createApsArchive(formData) {

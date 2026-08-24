@@ -408,6 +408,98 @@ export function useApsArchive() {
     await apsStore.ensurePlanList(true)
   }
 
+  // ================== 方案名称/备注编辑态的收集与确认（配合「保存」按钮统一提交） ==================
+  // 保存按钮为页面最高权限操作：未点对号确认的方案名、未点保存的备注，在点击「保存」时一并生效
+  // 收集最终要提交的方案名与备注：优先取编辑中的草稿，未编辑则取当前值
+  function collectPlanMeta(activePlan, state) {
+    // 方案名：处于名称编辑态且草稿非空时取草稿，否则回退当前名称（避免空名提交）
+    let name = activePlan.name
+    if (editingPlanId.value === activePlan.id) {
+      const nameDraft = (editingPlanName.value || '').trim()
+      if (nameDraft) name = nameDraft
+    }
+    // 备注：处于备注编辑态时取草稿，否则取当前备注
+    let remark = activePlan.remark || ''
+    if (state.remarkEditing) {
+      remark = (state.remarkDraft || '').trim()
+    }
+    return { name, remark }
+  }
+
+  // 保存成功后：将编辑中的方案名/备注落地为「已确认」状态，并同步本地列表
+  // backendSynced=true 表示本次请求（/aps/create）已携带 archiveName/remark 入库，无需再调接口；
+  // false 表示本次仅保存了明细（/aps/itemCreate），已保存方案需额外调 /aps/updateName 同步后端元信息
+  async function applyPlanMetaOnSaved(activePlan, meta, state, { backendSynced }) {
+    const planId = activePlan.id
+    const nameChanged = meta.name !== activePlan.name
+    const remarkChanged = meta.remark !== (activePlan.remark || '')
+    // 已保存方案且本次请求未携带元信息入库时，额外调用更新接口保证后端一致
+    if ((nameChanged || remarkChanged) && isSavedArchive(activePlan) && !backendSynced) {
+      try {
+        await updateApsArchiveName({
+          archiveId: Number(planId),
+          archiveName: meta.name,
+          remark: meta.remark,
+        })
+      } catch (err) {
+        const status = err?.response?.status
+        if (status !== 401) {
+          // 元信息同步失败不阻塞表格保存，仅提示用户稍后重试
+          ElMessage.warning('方案名称/备注同步失败，请稍后重试')
+        }
+      }
+    }
+    // 有变更时同步本地列表（名称/备注）
+    if (nameChanged || remarkChanged) {
+      apsStore.patchPlan(planId, { name: meta.name, remark: meta.remark })
+    }
+    // 退出名称编辑态 → 切换为已确认的展示态
+    if (editingPlanId.value === planId) {
+      cancelRename()
+    }
+    // 退出备注编辑态 → 切换为已确认的展示态
+    if (state.remarkEditing) {
+      state.remarkEditing = false
+      state.remarkDraft = ''
+    }
+  }
+
+  // 已保存方案且无重新导入文件时，保存按钮退化为「仅更新方案名/备注」：
+  // 调用 /aps/updateName 同步后端，成功后确认编辑态并刷新列表
+  async function savePlanMetaOnly(activePlan, meta) {
+    const state = planState.value
+    state.saving = true
+    // 提交期间：方案列表 / 备注区域置灰 loading，屏蔽再次操作
+    updatingPlanId.value = activePlan.id
+    try {
+      const res = await updateApsArchiveName({
+        archiveId: Number(activePlan.id),
+        archiveName: meta.name,
+        remark: meta.remark,
+      })
+      const result = res?.data
+      if (result?.success === false) {
+        ElMessage.error(result.message || '保存失败')
+        return
+      }
+      // updateName 已携带 archiveName/remark 入库，无需再调接口
+      await applyPlanMetaOnSaved(activePlan, meta, state, { backendSynced: true })
+      ElMessage.success('保存成功')
+      // 接口调用成功后刷新方案列表，保证显示与后端一致
+      await apsStore.ensurePlanList(true)
+    } catch (err) {
+      const status = err?.response?.status
+      if (status !== 401) {
+        // 401 已在响应拦截器中统一处理（提示 + 跳转）
+        ElMessage.error(err?.response?.data?.message || err.message || '保存失败，请稍后重试')
+      }
+    } finally {
+      state.saving = false
+      // 恢复方案列表 / 备注区域，解除置灰
+      updatingPlanId.value = null
+    }
+  }
+
   // ================== 方案备注编辑 ==================
   // 备注编辑态（remarkEditing / remarkDraft）存于 planState，由右侧数据面板直接维护；
   // 此处仅处理「保存」：已保存方案调用 /aps/updateName 提交（同时回传当前名称，避免覆盖为空），
@@ -1104,24 +1196,34 @@ export function useApsArchive() {
     }
   }
 
-  // 保存：存在新增数据行时逐条调用「新增 APS 明细」接口；否则上传原始 Excel 创建档案
+  // 保存：存在新增数据行时逐条调用「新增 APS 明细」接口；否则上传原始 Excel 创建档案。
+  // 保存按钮为页面最高权限操作：处于编辑状态的方案名、备注会连同表格数据一并提交并确认
   async function onSaveTable() {
     const state = planState.value
     if (state.saving) return
 
     const activePlan = getActivePlan()
+    if (!activePlan) return
+
+    // 收集编辑中的方案名/备注（未编辑则取现有值）
+    const meta = collectPlanMeta(activePlan, state)
 
     // 场景一：存在通过「新增数据行」添加的本地行 → 调用新增明细接口逐行保存
     const newRows = state.tableData.filter((row) => row._isNewRow)
     if (newRows.length) {
-      await saveNewRows(newRows, activePlan)
+      await saveNewRows(newRows, activePlan, meta, state)
       return
     }
 
-    // 已保存的方案且未重新导入文件：数据已存在于后端，无需再走上传创建流程，
-    // 直接给出明确提示，避免误触发「请先上传 Excel 文件」
+    // 已保存的方案且未重新导入文件：表格数据已存在于后端，无需再走上传创建流程；
+    // 但若方案名/备注仍处于编辑中，保存按钮退化为「仅更新元信息」调用 /aps/updateName
     if (isSavedArchive(activePlan) && !state.rawFile) {
-      ElMessage.info('当前方案数据已保存，无需重复保存')
+      const metaDirty = meta.name !== activePlan.name || meta.remark !== (activePlan.remark || '')
+      if (!metaDirty) {
+        ElMessage.info('当前方案数据已保存，无需重复保存')
+        return
+      }
+      await savePlanMetaOnly(activePlan, meta)
       return
     }
 
@@ -1134,13 +1236,15 @@ export function useApsArchive() {
         ElMessage.warning('请先上传 Excel 文件')
         return
       }
-      state.rawFile = buildApsExcelFile(state.tableData, `${activePlan?.name || '未命名方案'}.xlsx`)
+      state.rawFile = buildApsExcelFile(state.tableData, `${meta.name || '未命名方案'}.xlsx`)
     }
 
-    // 获取当前方案名称作为 archiveName
-    const archiveName = activePlan?.name || '未命名方案'
+    // 获取当前方案名称作为 archiveName（优先取编辑中的名称）
+    const archiveName = meta.name || '未命名方案'
 
     state.saving = true
+    // 提交期间：方案列表 / 备注区域置灰 loading，屏蔽再次操作
+    updatingPlanId.value = activePlan.id
 
     const loadingMsg = ElMessage({
       message: '正在上传并解析文件...',
@@ -1151,6 +1255,10 @@ export function useApsArchive() {
     try {
       const formData = new FormData()
       formData.append('archiveName', archiveName)
+      // 携带编辑中的备注入库（与 /aps/updateName 字段命名一致；为空时不追加）
+      if (meta.remark) {
+        formData.append('remark', meta.remark)
+      }
       formData.append('file', state.rawFile)
       // 已保存方案重新导入后的覆盖保存：携带 archiveId，后端据此覆盖原档案数据；
       // 首次保存（本地草稿）不传该参数，保持原有创建逻辑不受影响
@@ -1166,6 +1274,8 @@ export function useApsArchive() {
       }
 
       const data = result?.data || {}
+      // 保存成功后：将编辑中的方案名/备注落地为确认态（create 已携带 archiveName/remark 入库）
+      await applyPlanMetaOnSaved(activePlan, meta, state, { backendSynced: true })
       // 保存成功后：将本地草稿升级为已保存方案，并迁移表格状态，避免保存后表格被清空
       if (data.archiveId && activePlan) {
         const oldId = activePlan.id
@@ -1186,6 +1296,8 @@ export function useApsArchive() {
       state.searchResults = null
 
       ElMessage.success(`保存成功，共导入 ${data.dataCount ?? state.tableData.length} 条数据`)
+      // 接口调用成功后刷新方案列表，保证显示与后端一致
+      await apsStore.ensurePlanList(true)
     } catch (err) {
       const status = err?.response?.status
       if (status === 400) {
@@ -1197,12 +1309,14 @@ export function useApsArchive() {
       }
     } finally {
       state.saving = false
+      // 恢复方案列表 / 备注区域，解除置灰
+      updatingPlanId.value = null
       loadingMsg.close()
     }
   }
 
   // 将新增数据行逐条调用「新增 APS 明细」接口保存到后端
-  async function saveNewRows(newRows, activePlan) {
+  async function saveNewRows(newRows, activePlan, meta, state) {
     // 新增明细需要档案 ID，未保存的方案（本地临时 id）无法调用
     if (!isSavedArchive(activePlan)) {
       ElMessage.warning('请先上传并保存 Excel 文件创建档案，再新增数据行')
@@ -1215,8 +1329,9 @@ export function useApsArchive() {
       return
     }
 
-    const state = planState.value
     state.saving = true
+    // 提交期间：方案列表 / 备注区域置灰 loading，屏蔽再次操作
+    updatingPlanId.value = activePlan.id
 
     const loadingMsg = ElMessage({
       message: '正在保存新增数据...',
@@ -1237,6 +1352,9 @@ export function useApsArchive() {
       }
       state.newRowIndex = null
       clearEditingState(state)
+      // 保存成功后：将编辑中的方案名/备注落地为确认态（itemCreate 不更新档案元信息，
+      // 已保存方案需额外调用 updateName 同步后端）
+      await applyPlanMetaOnSaved(activePlan, meta, state, { backendSynced: false })
       ElMessage.success(`保存成功，共新增 ${validRows.length} 条数据`)
     } catch (err) {
       const status = err?.response?.status
@@ -1249,6 +1367,8 @@ export function useApsArchive() {
       }
     } finally {
       state.saving = false
+      // 恢复方案列表 / 备注区域，解除置灰
+      updatingPlanId.value = null
       loadingMsg.close()
     }
   }
