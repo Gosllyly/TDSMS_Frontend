@@ -16,18 +16,31 @@
         >
           批量删除
         </el-button>
-        <!-- <el-button
+        <el-button
           class="aps-btn-cancel-selection"
           :disabled="!planState.selectedRows.length"
           @click="onCancelSelection"
         >
           取消选择
-        </el-button> -->
+        </el-button>
         <!-- 方案备注：并入左侧工具栏末尾，宽度自动填充，右侧为编辑/保存按钮 -->
         <div class="aps-remark-module">
           <span class="aps-remark-label">备注：</span>
           <template v-if="!planState.remarkEditing">
-            <span class="aps-remark-text">{{ planRemark || '暂无备注' }}</span>
+            <!-- 展示态备注：文本溢出出现省略号时，悬浮以 light 主题 tooltip 展示完整内容 -->
+            <el-tooltip
+              placement="bottom"
+              effect="dark"
+              :show-after="200"
+              :disabled="!remarkTextOverflow"
+            >
+              <template #content>
+                <span class="aps-remark-tooltip-content">{{ planRemark }}</span>
+              </template>
+              <span ref="remarkTextRef" class="aps-remark-text">{{
+                planRemark || '暂无备注'
+              }}</span>
+            </el-tooltip>
             <el-button
               class="aps-btn-remark"
               link
@@ -371,6 +384,35 @@ onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
 })
 
+// ================== 备注展示态溢出提示 ==================
+// 展示态备注文本单行省略时（出现省略号），悬浮以 light 主题 tooltip 展示完整内容。
+const remarkTextRef = ref(null)
+const remarkTextOverflow = ref(false)
+
+// 单行文本：scrollWidth > clientWidth 即表示内容被截断、出现省略号
+function checkRemarkOverflow() {
+  const el = remarkTextRef.value
+  if (!el) return
+  remarkTextOverflow.value = el.scrollWidth > el.clientWidth + 1
+}
+
+// 备注内容变化、进入编辑态切换后重新测量
+watch(
+  () => props.planRemark,
+  () => nextTick(checkRemarkOverflow),
+)
+watch(
+  () => planState.value.remarkEditing,
+  () => nextTick(checkRemarkOverflow),
+)
+
+onMounted(() => {
+  // 初次渲染后先测一次，保证已溢出的备注悬浮即可展示
+  nextTick(checkRemarkOverflow)
+  // 窗口/布局变化后重新测量，避免缩放后判定失效
+  window.addEventListener('resize', checkRemarkOverflow)
+})
+
 // 表格列配置：供 AdaptiveTableContainer 动态计算列宽（顺序与展示顺序一致）
 // width 为设计稿基准列宽，组件会根据容器宽度等比缩放；type 标记选择列/操作列
 const tableColumns = [
@@ -696,6 +738,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousemove', onThumbMove)
   document.removeEventListener('mouseup', onThumbUp)
   document.removeEventListener('pointerdown', onDocPointerDown, true)
+  window.removeEventListener('resize', checkRemarkOverflow)
 })
 
 // 搜索条件变化后，虚拟表格回到顶部查看搜索结果
@@ -901,6 +944,12 @@ function onDeleteRow(row) {
       white-space: nowrap;
     }
 
+    // tooltip 触发层随剩余宽度伸缩，保证省略号检测基于实际可用宽度
+    :deep(.el-tooltip__trigger) {
+      flex: 1;
+      min-width: 0;
+    }
+
     // 编辑态输入框：填充剩余宽度，使保存按钮紧贴右侧
     .aps-remark-input {
       flex: 1;
@@ -946,6 +995,11 @@ function onDeleteRow(row) {
       display: flex;
       align-items: center;
       gap: 12px;
+
+      // 取消选择按钮：去掉 el-button 相邻按钮默认的左边距，仅保留 flex gap 间距
+      .aps-btn-cancel-selection {
+        margin-left: 0;
+      }
     }
 
     // 右侧搜索区：保持原始尺寸，不被备注模块挤压
@@ -1330,5 +1384,15 @@ function onDeleteRow(row) {
       color: #c0c4cc;
     }
   }
+}
+</style>
+
+<!-- 备注 tooltip 内容：内容被 teleport 到 body 下，scoped 样式失效，需全局样式（aps- 前缀避免污染） -->
+<style>
+.aps-remark-tooltip-content {
+  display: block;
+  width: 500px;
+  white-space: normal;
+  word-break: break-all;
 }
 </style>

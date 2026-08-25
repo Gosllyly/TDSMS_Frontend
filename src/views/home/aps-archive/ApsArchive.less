@@ -38,11 +38,18 @@
       // 不参与宽度伸缩，保持按钮原始尺寸位于右侧
       flex-shrink: 0;
 
-      // 导入表格按钮：图标与文字水平居中、间距 4px（与数据面板原样式保持一致）
+      // 导入表格按钮：整体放大——加高、加宽、增大字号与图标间距，突出页面主操作入口
       .aps-btn-import {
+        height: 40px;
+        padding: 0 24px;
+        font-size: 1rem;
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
+
+        :deep(.el-icon) {
+          font-size: 18px;
+        }
       }
     }
   }
