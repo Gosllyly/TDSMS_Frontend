@@ -2,8 +2,23 @@
   <div class="aps-archive-page">
     <!-- 页面标题与说明 -->
     <div class="page-header">
-      <h2 class="page-title">APS排程信息档案</h2>
-      <p class="page-desc">维护药品生产工艺与产能基础信息，作为排程算法的输入依据</p>
+      <!-- 左侧：主标题 + 副标题 -->
+      <div class="page-header-left">
+        <h2 class="page-title">APS排程信息档案</h2>
+        <p class="page-desc">维护药品生产工艺与产能基础信息，作为排程算法的输入依据</p>
+      </div>
+      <!-- 右下角：导入表格入口按钮 -->
+      <div class="page-header-right">
+        <el-button
+          class="aps-btn-import"
+          type="primary"
+          :icon="Upload"
+          :disabled="planState.saving"
+          @click="onHeaderImport"
+        >
+          导入表格
+        </el-button>
+      </div>
     </div>
 
     <!-- 主体内容：左侧方案列表面板 + 右侧方案详情/编辑区 -->
@@ -18,7 +33,7 @@
             class="plan-list-item"
             :class="{
               active: plan.id === activePlanId,
-              'plan-updating': updatingPlanId === plan.id,
+              'plan-updating': updatingPlanId === plan.id || deletingPlanId === plan.id,
             }"
             @click="onSelectPlan(plan.id)"
           >
@@ -46,8 +61,11 @@
             <!-- 查看态：名称 + 编辑按钮（仅当前选中方案）+ 删除按钮 -->
             <template v-else>
               <span class="plan-list-name">{{ plan.name }}</span>
-              <!-- 备注提交期间：该方案模块置灰 loading，隐藏操作按钮 -->
-              <el-icon v-if="updatingPlanId === plan.id" class="is-loading plan-list-loading">
+              <!-- 提交/删除期间：该方案模块置灰 loading，隐藏操作按钮，防止反复操作 -->
+              <el-icon
+                v-if="updatingPlanId === plan.id || deletingPlanId === plan.id"
+                class="is-loading plan-list-loading"
+              >
                 <Loading />
               </el-icon>
               <template v-else>
@@ -117,7 +135,6 @@
           @cancel-edit="onCancelEdit"
           @confirm-row-edit="onConfirmRowEdit"
           @delete-row="onDeleteRow"
-          @trigger-file-input="triggerFileInput"
         />
       </div>
     </div>
@@ -134,7 +151,8 @@
 </template>
 
 <script setup>
-import { Plus, Delete, EditPen, Check, Loading } from '@element-plus/icons-vue'
+import { Plus, Delete, EditPen, Check, Loading, Upload } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import { useApsArchive } from './useApsArchive'
 import PlanListEmpty from './components/PlanListEmpty.vue'
 import ApsNoPlanEmpty from './components/ApsNoPlanEmpty.vue'
@@ -159,6 +177,7 @@ const {
   editingPlanId,
   editingPlanName,
   updatingPlanId,
+  deletingPlanId,
   startRename,
   cancelRename,
   confirmRename,
@@ -185,6 +204,15 @@ const {
   onConfirmRowEdit,
   onDeleteRow,
 } = useApsArchive()
+
+// 点击页头「导入表格」：无方案时提示先新增方案，有方案时打开文件选择框
+function onHeaderImport() {
+  if (!planList.value.length) {
+    ElMessage.warning('请先新增方案，创建方案后才可导入表格')
+    return
+  }
+  triggerFileInput()
+}
 </script>
 
 <style lang="less" scoped>

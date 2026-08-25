@@ -12,16 +12,38 @@
 
   .page-header {
     margin-bottom: 20px;
-    .page-title {
-      font-size: 24px;
-      font-weight: 700;
-      color: #303133;
-      margin: 0 0 6px 0;
+    // 标题组与导入按钮左右分布；按钮通过 align-items: flex-end 垂直靠底，实现右下角布局
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+
+    .page-header-left {
+      min-width: 0;
+
+      .page-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #303133;
+        margin: 0 0 6px 0;
+      }
+      .page-desc {
+        font-size: 16px;
+        color: #909399;
+        margin: 0;
+      }
     }
-    .page-desc {
-      font-size: 16px;
-      color: #909399;
-      margin: 0;
+
+    .page-header-right {
+      // 不参与宽度伸缩，保持按钮原始尺寸位于右侧
+      flex-shrink: 0;
+
+      // 导入表格按钮：图标与文字水平居中、间距 4px（与数据面板原样式保持一致）
+      .aps-btn-import {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
     }
   }
 

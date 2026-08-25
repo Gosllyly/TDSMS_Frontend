@@ -1,51 +1,6 @@
 <template>
   <div class="aps-data-panel">
-    <!-- 顶部：导入入口栏（独立一行，按钮位于左侧） -->
-    <div class="aps-import-bar">
-      <div class="aps-import-bar-left">
-        <el-button
-          class="aps-btn-import"
-          type="primary"
-          :icon="Upload"
-          :disabled="planState.saving"
-          @click="onClickImport"
-        >
-          导入表格
-        </el-button>
-      </div>
-    </div>
-
-    <!-- 方案备注：展示行 + 编辑（编辑按钮文案切换为保存） -->
-    <div class="aps-remark-bar">
-      <span class="aps-remark-label">备注：</span>
-      <template v-if="!planState.remarkEditing">
-        <span class="aps-remark-text">{{ planRemark || '暂无备注' }}</span>
-        <el-button class="aps-btn-remark" link :disabled="remarkSubmitting" @click="startRemarkEdit"
-          >编辑</el-button
-        >
-      </template>
-      <template v-else>
-        <el-input
-          v-model="planState.remarkDraft"
-          class="aps-remark-input"
-          placeholder="请输入备注内容"
-          maxlength="100"
-          :disabled="remarkSubmitting"
-          @keyup.esc="cancelRemarkEdit"
-          @keyup.enter="confirmRemarkEdit"
-        />
-        <el-button
-          class="aps-btn-remark"
-          link
-          :disabled="remarkSubmitting"
-          :loading="remarkSubmitting"
-          @click="confirmRemarkEdit"
-          >保存</el-button
-        >
-      </template>
-    </div>
-
-    <!-- 顶部工具栏 -->
+    <!-- 顶部工具栏：左侧（选择信息 + 批量操作 + 方案备注） + 右侧（搜索区） -->
     <div class="aps-data-toolbar">
       <div class="aps-toolbar-left">
         <span class="aps-selection-info">
@@ -61,13 +16,46 @@
         >
           批量删除
         </el-button>
-        <el-button
+        <!-- <el-button
           class="aps-btn-cancel-selection"
           :disabled="!planState.selectedRows.length"
           @click="onCancelSelection"
         >
           取消选择
-        </el-button>
+        </el-button> -->
+        <!-- 方案备注：并入左侧工具栏末尾，宽度自动填充，右侧为编辑/保存按钮 -->
+        <div class="aps-remark-module">
+          <span class="aps-remark-label">备注：</span>
+          <template v-if="!planState.remarkEditing">
+            <span class="aps-remark-text">{{ planRemark || '暂无备注' }}</span>
+            <el-button
+              class="aps-btn-remark"
+              link
+              :disabled="remarkSubmitting"
+              @click="startRemarkEdit"
+              >编辑</el-button
+            >
+          </template>
+          <template v-else>
+            <el-input
+              v-model="planState.remarkDraft"
+              class="aps-remark-input"
+              placeholder="请输入备注内容"
+              maxlength="100"
+              :disabled="remarkSubmitting"
+              @keyup.esc="cancelRemarkEdit"
+              @keyup.enter="confirmRemarkEdit"
+            />
+            <el-button
+              class="aps-btn-remark"
+              link
+              :disabled="remarkSubmitting"
+              :loading="remarkSubmitting"
+              @click="confirmRemarkEdit"
+              >保存</el-button
+            >
+          </template>
+        </div>
       </div>
 
       <div class="aps-toolbar-right">
@@ -274,7 +262,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { Plus, Upload, Edit, Delete, Search, Check } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, Search, Check } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AdaptiveTableContainer from '@/components/AdaptiveTableContainer.vue'
 import ApsOverflowText from './ApsOverflowText.vue'
@@ -326,7 +314,6 @@ const emit = defineEmits([
   'cancel-edit',
   'confirm-row-edit',
   'delete-row',
-  'trigger-file-input',
 ])
 
 // ================== 编辑态失焦确认（取消编辑） ==================
@@ -859,10 +846,6 @@ function onDeleteRow(row) {
   if (guardRowOperation()) return
   emit('delete-row', row)
 }
-
-function onClickImport() {
-  emit('trigger-file-input')
-}
 </script>
 
 <style lang="less" scoped>
@@ -878,36 +861,13 @@ function onClickImport() {
   flex-direction: column;
   overflow: hidden;
 
-  // 顶部导入入口栏：独立一行，导入按钮位于左侧
-  .aps-import-bar {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    padding: 16px 20px;
-
-    .aps-import-bar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .aps-btn-import {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-  }
-
-  // 方案备注行：展示「备注：[内容][编辑]」，编辑态切换为输入框 + 保存
-  .aps-remark-bar {
-    flex-shrink: 0;
+  // 方案备注模块：并入左侧工具栏末尾，宽度自动填充，右侧为编辑/保存按钮
+  .aps-remark-module {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
-    // 固定高度：查看态/编辑态高度始终一致（含 10px 上下内边距），彻底避免切换时高度突变
-    height: 52px;
-    padding: 10px 20px;
-    box-sizing: border-box;
 
     .aps-remark-label {
       flex-shrink: 0;
@@ -918,9 +878,9 @@ function onClickImport() {
       white-space: nowrap;
     }
 
+    // 展示态文本：填充剩余宽度，底部横线模拟输入框视觉，超长省略
     .aps-remark-text {
-      // 不拉伸占满剩余空间：宽度随备注内容自适应，使编辑按钮紧跟在文字右侧
-      flex: 0 1 auto;
+      flex: 1;
       min-width: 0;
       font-size: 1rem;
       color: #606266;
@@ -933,27 +893,22 @@ function onClickImport() {
       white-space: nowrap;
     }
 
+    // 编辑态输入框：填充剩余宽度，使保存按钮紧贴右侧
     .aps-remark-input {
-      // 编辑态：宽度随输入内容自适应，使保存按钮紧跟在输入框右侧
-      flex: 0 1 auto;
+      flex: 1;
       min-width: 0;
-      width: auto;
+      width: 100%;
       display: inline-flex;
 
       :deep(.el-input__wrapper) {
         height: 32px;
         border-radius: 4px;
-        width: auto;
-        display: inline-flex;
+        width: 100%;
       }
 
       :deep(.el-input__inner) {
-        // 输入框宽度随内容自适应；空内容时保持最小宽度，便于点击聚焦
-        width: auto;
+        width: 100%;
         flex: 1;
-        min-width: 6rem;
-        // 现代浏览器（Chrome 123+ / Edge 123+ / Firefox 128+ / Safari 18+）下输入框随内容伸缩
-        field-sizing: content;
       }
     }
 
@@ -972,10 +927,22 @@ function onClickImport() {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 0 20px;
+    // 顶部留出内边距：工具栏现为面板首个元素，与白色面板上边缘保持间距；
+    // 左右各 20px 与整体布局对齐，底部不设内边距（表格区域自带间距）
+    padding: 12px 20px 0;
 
-    .aps-toolbar-left,
+    // 左侧工具栏：占满可用宽度，备注模块在其内部自动填充剩余空间
+    .aps-toolbar-left {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    // 右侧搜索区：保持原始尺寸，不被备注模块挤压
     .aps-toolbar-right {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       gap: 12px;

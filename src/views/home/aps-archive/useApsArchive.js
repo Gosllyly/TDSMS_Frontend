@@ -347,6 +347,8 @@ export function useApsArchive() {
   const editingPlanName = ref('')
   // 正在调用 /aps/updateName 更新名称/备注的方案 id（null 表示无）：期间该方案模块置灰 loading
   const updatingPlanId = ref(null)
+  // 正在调用删除接口的方案 id（null 表示无）：期间该方案删除按钮置灰 loading，防止反复点击删除
+  const deletingPlanId = ref(null)
 
   // 点击编辑按钮：进入该方案的名称编辑态，草稿预填当前名称
   function startRename(plan) {
@@ -565,28 +567,37 @@ export function useApsArchive() {
     }
     if (!confirmed) return
 
-    // 已保存方案需同步删除后端数据，删除失败则中断，避免本地/后端不一致
-    if (isSavedArchive(plan)) {
-      try {
-        const res = await deleteApsArchive({ archiveId: plan.id })
-        const result = res?.data
-        if (result?.success === false) {
-          ElMessage.error(result.message || '删除方案失败')
+    // 接口调用期间该方案删除按钮置灰 loading，防止反复点击删除（确认弹窗打开时尚未进入此状态）
+    if (deletingPlanId.value === plan.id) return
+    deletingPlanId.value = plan.id
+    try {
+      // 已保存方案需同步删除后端数据，删除失败则中断，避免本地/后端不一致
+      if (isSavedArchive(plan)) {
+        try {
+          const res = await deleteApsArchive({ archiveId: plan.id })
+          const result = res?.data
+          if (result?.success === false) {
+            ElMessage.error(result.message || '删除方案失败')
+            return
+          }
+        } catch (err) {
+          const status = err?.response?.status
+          if (status !== 401) {
+            // 401 已在响应拦截器中统一处理（提示 + 跳转）
+            ElMessage.error(
+              err?.response?.data?.message || err.message || '删除方案失败，请稍后重试',
+            )
+          }
           return
         }
-      } catch (err) {
-        const status = err?.response?.status
-        if (status !== 401) {
-          // 401 已在响应拦截器中统一处理（提示 + 跳转）
-          ElMessage.error(err?.response?.data?.message || err.message || '删除方案失败，请稍后重试')
-        }
-        return
       }
-    }
 
-    apsStore.removePlan(plan.id)
-    delete planStateMap.value[plan.id]
-    ElMessage.success('已删除')
+      apsStore.removePlan(plan.id)
+      delete planStateMap.value[plan.id]
+      ElMessage.success('已删除')
+    } finally {
+      deletingPlanId.value = null
+    }
   }
 
   // ================== 初始化数据加载 ==================
@@ -1523,6 +1534,7 @@ export function useApsArchive() {
     editingPlanId,
     editingPlanName,
     updatingPlanId,
+    deletingPlanId,
     startRename,
     cancelRename,
     confirmRename,
