@@ -205,6 +205,7 @@
 
     // 3 列时间信息网格
     .status-time-grid {
+      // 拉伸填满剩余空间，避免右侧留白；三列 1fr 随容器自适应宽度
       flex: 1 1 auto;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -304,12 +305,31 @@
           cursor: not-allowed;
         }
       }
+
+      .btn-preview {
+        background-color: #fff;
+        border-color: #004aa9;
+        color: #004aa9;
+
+        &:hover:not(.is-disabled) {
+          background-color: #eef4ff;
+        }
+
+        &.is-disabled {
+          border-color: #dcdfe6;
+          color: #c0c4cc;
+          cursor: not-allowed;
+        }
+      }
     }
   }
 
   // --- 求解日志卡片 ---
   .log-card {
     flex: 1;
+    // 纵向弹性布局，让日志列表填满整张卡片高度
+    display: flex;
+    flex-direction: column;
     border-radius: 8px;
 
     // 日志标题下外边距比求解状态标题少 5px
@@ -319,7 +339,8 @@
     }
 
     .log-list {
-      max-height: 320px;
+      // 占满卡片剩余高度，内部滚动，日志区可随卡片自适应变高
+      flex: 1;
       min-height: 240px;
       overflow-y: auto;
       padding-right: 12px;

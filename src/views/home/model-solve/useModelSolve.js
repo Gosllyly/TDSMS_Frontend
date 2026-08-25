@@ -7,6 +7,7 @@ import {
   stopSolveTask as stopSolveApi,
   getSolveTask as getSolveTaskApi,
   exportSolveTaskResult as exportSolveResultApi,
+  previewSolveResultPdf as previewSolveResultApi,
 } from '@/api/scheduling'
 
 // 优先级选项映射（与模型构建页一致）
@@ -24,6 +25,12 @@ export function useModelSolve() {
 
   // 停止求解按钮 loading 状态（防止重复点击）
   const stoppingLoading = ref(false)
+
+  // 预览结果弹窗可见性与文件地址
+  const previewVisible = ref(false)
+  const previewUrl = ref('')
+  // 预览结果按钮 loading 状态（防止重复点击）
+  const previewLoading = ref(false)
 
   // 状态主标题文案（与原型图标题保持一致）
   const statusText = computed(() => {
@@ -70,10 +77,8 @@ export function useModelSolve() {
   })
 
   const canExport = computed(() => {
-    return (
-      schedulingStore.solveStatus === 'done' ||
-      (schedulingStore.solveStatus === 'stopped' && schedulingStore.hasFeasibleSolution)
-    )
+    // 求解进行中只要已搜索到可行方案（hasPartialResult），也允许导出/预览
+    return schedulingStore.solveStatus === 'done' || schedulingStore.hasFeasibleSolution
   })
 
   const showResult = computed(() => {
@@ -335,6 +340,73 @@ export function useModelSolve() {
     }
   }
 
+  async function handlePreview() {
+    // 与导出一致：仅在有可行结果时可预览
+    if (!canExport.value) {
+      if (schedulingStore.solveStatus === 'stopped' && !schedulingStore.hasFeasibleSolution) {
+        ElMessage.error('当前尚未搜索到可行排程方案，结果不可预览。')
+        return
+      }
+      ElMessage.warning('求解未完成或无有效结果，暂不可预览')
+      return
+    }
+
+    const solveTaskId = schedulingStore.solveInfo?.solveTaskId
+    if (!solveTaskId) {
+      ElMessage.error('未获取到求解任务信息，无法预览')
+      return
+    }
+
+    previewLoading.value = true
+    try {
+      // 调用 /solve/pdf 获取可视化结果 PDF 文件流（Blob）
+      const res = await previewSolveResultApi({ solveTaskId })
+      const blob = res?.data
+      if (!blob || blob.size === 0) {
+        ElMessage.warning('未获取到预览文件内容')
+        return
+      }
+      // 兼容后端返回 JSON 错误包裹的情况，解析后给出具体提示
+      if (blob.type && blob.type.includes('json')) {
+        const text = await blob.text()
+        let msg = '预览失败'
+        try {
+          msg = JSON.parse(text)?.message || msg
+        } catch {
+          // 忽略解析失败，使用默认提示
+        }
+        ElMessage.error(msg)
+        return
+      }
+      // 释放上一次预览的临时地址，避免内存泄漏
+      releasePreviewUrl()
+      // 用 Blob 创建临时地址，iframe 直接渲染 PDF
+      previewUrl.value = URL.createObjectURL(blob)
+      previewVisible.value = true
+    } catch (error) {
+      const errStatus = error?.response?.status
+      if (errStatus === 400) {
+        ElMessage.warning('当前求解任务暂无可预览的结果文件')
+      } else if (errStatus === 401) {
+        // 401 已在响应拦截器中统一处理（提示 + 跳转）
+      } else if (errStatus === 500) {
+        ElMessage.error('服务器内部错误，预览失败，请联系管理员')
+      } else {
+        ElMessage.error(error?.response?.data?.message || error?.message || '预览失败')
+      }
+    } finally {
+      previewLoading.value = false
+    }
+  }
+
+  // 关闭预览弹窗时释放临时对象地址，避免内存泄漏
+  function releasePreviewUrl() {
+    if (previewUrl.value) {
+      URL.revokeObjectURL(previewUrl.value)
+      previewUrl.value = ''
+    }
+  }
+
   // 日志自动滚动到顶部（最新日志在上方）
   watch(
     () => schedulingStore.solveLogs.length,
@@ -396,5 +468,11 @@ export function useModelSolve() {
     handleStart,
     handleStop,
     handleExport,
+    // 预览结果
+    previewVisible,
+    previewUrl,
+    previewLoading,
+    handlePreview,
+    releasePreviewUrl,
   }
 }

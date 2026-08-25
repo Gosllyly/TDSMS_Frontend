@@ -119,6 +119,15 @@
                 <el-icon class="btn-icon"><Download /></el-icon>
                 导出结果
               </el-button>
+              <el-button
+                class="btn-preview"
+                :loading="previewLoading"
+                :class="{ 'is-disabled': !canExport }"
+                @click="handlePreview"
+              >
+                <el-icon class="btn-icon"><View /></el-icon>
+                预览结果
+              </el-button>
             </div>
           </div>
         </div>
@@ -248,10 +257,40 @@
 
   <!-- 底部吸底占位盒：位于操作栏下方，吸底定位 -->
   <div class="action-bar-space"></div>
+
+  <!-- 预览结果弹窗：大尺寸展示可视化结果文件 -->
+  <el-dialog
+    v-model="previewVisible"
+    class="result-preview-dialog"
+    title="结果预览"
+    width="90%"
+    top="5vh"
+    destroy-on-close
+    append-to-body
+    @closed="releasePreviewUrl"
+  >
+    <div class="result-preview-dialog__body">
+      <iframe
+        v-if="previewUrl"
+        class="result-preview-dialog__iframe"
+        :src="previewUrl"
+        frameborder="0"
+      ></iframe>
+      <div v-else class="result-preview-dialog__empty">暂无预览内容</div>
+    </div>
+  </el-dialog>
 </template>
 
 <script setup>
-import { VideoPause, Download, Back, Tickets, Loading, InfoFilled } from '@element-plus/icons-vue'
+import {
+  VideoPause,
+  Download,
+  Back,
+  Tickets,
+  Loading,
+  InfoFilled,
+  View,
+} from '@element-plus/icons-vue'
 import { useModelSolve } from './useModelSolve'
 import { useStepNav } from '../useStepNav'
 
@@ -266,6 +305,12 @@ const {
   formatElapsed,
   handleStop,
   handleExport,
+  // 预览结果
+  previewVisible,
+  previewUrl,
+  previewLoading,
+  handlePreview,
+  releasePreviewUrl,
   // 参数概览展示数据
   productionMonth,
   continuousRunLimitText,
@@ -283,4 +328,46 @@ const { handlePrev, handleBackToUpload } = useStepNav()
 
 <style lang="less" scoped>
 @import './modelSolve.less';
+</style>
+
+<!-- 预览弹窗挂载在 body 下，需使用非 scoped 样式 -->
+<style lang="less">
+.result-preview-dialog.el-dialog {
+  margin-bottom: 0;
+  max-height: 90vh;
+
+  .el-dialog__header {
+    padding: 16px 24px 8px;
+    margin-right: 0;
+  }
+
+  .el-dialog__body {
+    padding: 8px 24px 24px;
+  }
+}
+
+.result-preview-dialog__body {
+  height: calc(90vh - 7rem);
+  min-height: 300px;
+  border: 1px solid #dde8f5;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f7f9fc;
+}
+
+.result-preview-dialog__iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.result-preview-dialog__empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #909399;
+  font-size: 1rem;
+}
 </style>

@@ -394,6 +394,22 @@ export function exportSolveTaskResult(data) {
   })
 }
 
+/**
+ * 预览求解结果文件（获取可视化结果 PDF 文件流）
+ * GET /solve/pdf
+ * 请求参数 { solveTaskId }，返回 PDF 二进制流（Blob），可直接用 objectURL 预览
+ * @param {Object} params { solveTaskId }
+ * @returns {Promise} data: Blob（PDF 文件流）
+ */
+export function previewSolveResultPdf(params) {
+  return request({
+    method: 'get',
+    url: '/solve/pdf',
+    params,
+    responseType: 'blob',
+  })
+}
+
 // ========== 测试用户管理模块 ==========
 
 /**
