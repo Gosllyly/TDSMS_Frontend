@@ -1251,9 +1251,15 @@ function onDeleteRow(row) {
     }
   }
 
-  // ===== 可编辑行：整行外边框高亮为深蓝色，清晰标识编辑状态 =====
-  // 上下外边框：横跨整行（含固定列），保证行上下被蓝色框线包围
+  // ===== 可编辑行：整行浅灰背景高亮 + 深蓝色外边框，清晰标识编辑状态 =====
+  // 行背景：主视口与左右固定面板的行元素统一铺浅灰底色
+  :deep(.el-table-v2__row.aps-editing-row) {
+    background-color: #e3f2fd;
+  }
+
+  // 单元格背景：覆盖单元格自身默认底色，保证全行（含固定列）背景一致
   :deep(.el-table-v2__row.aps-editing-row .el-table-v2__row-cell) {
+    background-color: #e3f2fd;
     border-top: 1px solid #0066cc !important;
     border-bottom: 1px solid #0066cc !important;
   }

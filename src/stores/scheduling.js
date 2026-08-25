@@ -65,6 +65,10 @@ export const useSchedulingStore = defineStore('scheduling', () => {
     const prevTaskId = taskInfo.value?.taskId ?? taskInfo.value?.importId
     if (nextTaskId !== prevTaskId) {
       selectedDepartment.value = ''
+      // 切换为全新任务时重置上一个任务的求解状态（单任务模式）：
+      // 避免新任务进入模型构建页时被残留的 running 状态当成"已在求解"而无法重新提交，
+      // 由后端在下次 /solve/start 时自动停止旧任务并开始新任务
+      resetSolveState()
     }
     taskInfo.value = info || null
     // 任务信息是后续步骤（模型构建、求解等）的前置依赖，必须立即持久化
