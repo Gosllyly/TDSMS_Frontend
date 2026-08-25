@@ -260,6 +260,7 @@ export const useSchedulingStore = defineStore('scheduling', () => {
       selectedDepartment: selectedDepartment.value,
       solveStatus: solveStatus.value,
       solveInfo: solveInfo.value,
+      hasFeasibleSolution: hasFeasibleSolution.value,
       apsOriginPath: apsOriginPath.value,
       apsArchiveId: apsArchiveId.value,
       // 缓存"总运行时长"和"求解日志"数据，页面关闭后自动清空
@@ -376,11 +377,20 @@ export const useSchedulingStore = defineStore('scheduling', () => {
   const solveElapsed = ref(saved?.solveElapsed ?? 0) // 秒
   // 后端返回的求解任务信息
   const solveInfo = ref(saved?.solveInfo ?? null) // { solveTaskId, importId, solveStatus, ... }
-  const hasFeasibleSolution = ref(false)
+  // 是否已搜索到可行方案（由后端 hasPartialResult 同步），需持久化以便刷新后按钮仍可用
+  const hasFeasibleSolution = ref(saved?.hasFeasibleSolution ?? false)
   const isOptimal = ref(false)
 
   // 监听模型求解状态变更，确保"总运行时长"和"求解日志"在状态变化时被持久化
   watch(solveStatus, (newVal, oldVal) => {
+    if (newVal !== oldVal) {
+      persistState()
+    }
+  })
+
+  // 监听"是否已搜索到可行方案"（hasPartialResult 同步值），变化时立即持久化
+  // 保证求解中途刷新页面后，导出/预览按钮仍可点击
+  watch(hasFeasibleSolution, (newVal, oldVal) => {
     if (newVal !== oldVal) {
       persistState()
     }

@@ -262,7 +262,6 @@
   <el-dialog
     v-model="previewVisible"
     class="result-preview-dialog"
-    title="结果预览"
     width="90%"
     top="5vh"
     destroy-on-close
@@ -342,7 +341,7 @@ const { handlePrev, handleBackToUpload } = useStepNav()
   }
 
   .el-dialog__body {
-    padding: 8px 24px 24px;
+    // padding: 8px 24px 24px;
   }
 }
 
