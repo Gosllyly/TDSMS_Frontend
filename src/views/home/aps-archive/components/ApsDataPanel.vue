@@ -147,7 +147,9 @@
                         :class="{ 'is-locked': !canRowOperate }"
                         :icon="isRowEditable(rowData) ? Check : Edit"
                         @click="
-                          isRowEditable(rowData) ? onConfirmRowEdit(rowData) : onEditRow(rowData)
+                          isRowEditable(rowData)
+                            ? onConfirmRowEdit(rowData)
+                            : onEditRow(rowData, rowIndex)
                         "
                       />
                       <el-button
@@ -825,13 +827,19 @@ function guardRowOperation() {
   return false
 }
 
-function onEditRow(row) {
+function onEditRow(row, rowIndex) {
   // 未保存状态：锁定编辑操作，提示用户先保存
   if (guardRowOperation()) return
   emit('edit-row', row)
   // 编辑态输入框渲染完成后自动聚焦，使点击其他位置产生失焦事件，「取消编辑」确认框才能触发
   nextTick(() => {
     setTimeout(focusEditingRowFirstCell, 100)
+  })
+  // 顶部居中 message 提示：当前正在编辑的行号与品种（warning 款式）
+  ElMessage({
+    message: `正在编辑：第${rowIndex + 1}行 - ${row.product || '未知品种'}`,
+    type: 'warning',
+    duration: 3000,
   })
 }
 

@@ -34,8 +34,11 @@ export function useDataUpload() {
 
   // APS 排程信息档案选择：选项由全局 aps store 提供（登录后统一拉取，各页面复用，避免重复请求）
   const router = useRouter()
-  const apsArchiveId = ref('')
   const apsStore = useApsStore()
+  // 初始化时从本次会话的持久化状态（sessionStorage）恢复所选方案：
+  // 刷新页面后方案仍保持选中；关闭标签页后 sessionStorage 自动清空，重新打开页面时方案为空。
+  // 不读取 aps store 的 activePlanId（localStorage），避免复用到关闭网页前的历史选择。
+  const apsArchiveId = ref(schedulingStore.apsArchiveId ?? '')
   // store 的已保存方案下拉选项与列表加载态（storeToRefs 保持响应式引用）
   const { planOptions: apsArchiveOptions, listLoading: apsArchiveLoading } = storeToRefs(apsStore)
   // 「新增方案」特殊选项值，用于触发跳转而非真正选中
@@ -51,7 +54,9 @@ export function useDataUpload() {
       router.push('/aps-archive')
       return
     }
-    // 记录当前求解流程所选用的档案方案 id，供模型构建页「前往APS排程信息档案」选中同一方案
+    // 记录当前求解流程所选用的档案方案 id，供模型构建页「前往APS排程信息档案」选中同一方案。
+    // 仅写入 sessionStorage（会话级），不清空场景、不写入 localStorage，
+    // 保证关闭网页后重新打开时该选择随会话清空
     schedulingStore.apsArchiveId = val
   }
 
@@ -109,9 +114,14 @@ export function useDataUpload() {
       return
     }
 
-    // 文件尚未提交到后端（无任务信息）时，先将文件连同已填写的备注一并上传，成功后再进入下一步
-    if (!schedulingStore.taskInfo?.importId) {
-      const submitted = await submitUpload()
+    // 需上传的条件：
+    // 1. 尚未建立后端任务：此时把当前已填写的备注随文件一并上传（保证备注生效）；
+    // 2. 已建立任务但本次会话本地仍有原始文件，且用户修改了任务备注 → 携带最新备注重新上传
+    const remarkChanged =
+      Boolean(schedulingStore.uploadedFileRaw) &&
+      schedulingStore.taskInfo?.remark !== (schedulingStore.taskRemark || '')
+    if (!schedulingStore.taskInfo?.importId || remarkChanged) {
+      const submitted = await submitUpload(schedulingStore.uploadedFileRaw)
       if (!submitted) return
     }
 
@@ -177,18 +187,24 @@ export function useDataUpload() {
       return
     }
 
-    // 仅本地暂存文件（含原始 File 对象），真正调用上传接口延后到「下一步」时执行，
-    // 此时任务备注已填写完整，可随文件一并提交给后端
-    // 更换文件时清空旧任务信息，确保「下一步」会重新上传，避免沿用上一次的任务数据
+    // 暂存文件到本地缓存（含原始 File 对象 + 文件内容持久化到 sessionStorage）：
+    // 真正调用上传接口延后到「下一步」时执行，此时任务备注已填写完整，可随文件一并提交给后端。
+    // 刷新会丢失内存中的 File 对象，因此同时把文件内容写入 sessionStorage，
+    // 刷新后由 store 重建 File 对象，点下一步时仍能正常上传且携带最新备注。
     schedulingStore.setUploadedFile(file)
     schedulingStore.setTaskInfo(null)
     ElMessage.success('文件已就绪，填写备注后点击「下一步」完成上传')
   }
 
-  // 将暂存的文件连同任务备注提交到后端，成功后写入任务信息；失败返回 false 阻止进入下一步
-  async function submitUpload() {
-    const file = schedulingStore.uploadedFileRaw
-    if (!file) {
+  // 上传当前暂存的文件并携带任务备注提交到后端，成功后写入任务信息；失败返回 false 阻止进入下一步。
+  // file 参数可指定待上传文件；不传时默认取 store 里暂存的原始文件（刷新后由缓存重建，仍可使用）。
+  async function submitUpload(file) {
+    const uploadFile = file || schedulingStore.uploadedFileRaw
+    // 刷新后若后端任务信息已存在（本次会话已上传过），直接放行，无需重复上传
+    if (!uploadFile && schedulingStore.taskInfo?.importId) {
+      return true
+    }
+    if (!uploadFile) {
       ElMessage.warning('文件上传信息已丢失，请重新选择文件后继续')
       return false
     }
@@ -196,7 +212,7 @@ export function useDataUpload() {
     uploading.value = true
     try {
       const formData = new FormData()
-      formData.append('file', file)
+      formData.append('file', uploadFile)
       formData.append('remark', schedulingStore.taskRemark || '')
       formData.append('apsArchiveId', apsArchiveId.value)
 
@@ -209,7 +225,7 @@ export function useDataUpload() {
       }
 
       // 上传成功，才在页面中展示文件并写入任务信息
-      schedulingStore.setUploadedFile(file)
+      schedulingStore.setUploadedFile(uploadFile)
       const taskData = result?.data || result || {}
       if (taskData.importId) {
         schedulingStore.setTaskInfo(taskData)

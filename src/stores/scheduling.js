@@ -54,9 +54,69 @@ export const useSchedulingStore = defineStore('scheduling', () => {
   const taskRemark = ref(saved?.taskRemark ?? '')
   const taskInfo = ref(saved?.taskInfo ?? null) // 后端上传接口返回的任务信息
 
+  // —— 上传文件二进制缓存 ——
+  // 浏览器刷新会丢失内存中的 File 对象，导致已选文件在刷新后无法再次上传。
+  // 故选中文件时把文件内容（二进制 base64）写入 sessionStorage 专属缓存：
+  // 刷新后据此重建 File 对象，保证「下一步」仍能带上最新备注正常上传；
+  // sessionStorage 为会话级存储，关闭标签页后自动清空，满足"页面关闭即清理"要求。
+  const UPLOAD_FILE_CACHE_KEY = 'scheduling_upload_file_cache'
+
+  // 将文件内容持久化到 sessionStorage（异步读取，不阻塞主流程；超限或失败时静默降级）
+  async function cacheUploadedFileRaw(file) {
+    if (!file) {
+      sessionStorage.removeItem(UPLOAD_FILE_CACHE_KEY)
+      return
+    }
+    try {
+      const buffer = await file.arrayBuffer()
+      const bytes = new Uint8Array(buffer)
+      // 分块拼接避免超长参数导致的调用栈溢出
+      let binary = ''
+      const CHUNK = 0x8000
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+      }
+      sessionStorage.setItem(
+        UPLOAD_FILE_CACHE_KEY,
+        JSON.stringify({ name: file.name, type: file.type || '', data: btoa(binary) }),
+      )
+    } catch {
+      // 文件过大超出 sessionStorage 容量等场景：保留其余状态，仅此文件刷新后需重新选择
+    }
+  }
+
+  function clearUploadFileCache() {
+    sessionStorage.removeItem(UPLOAD_FILE_CACHE_KEY)
+  }
+
+  // 从缓存重建原始 File 对象（页面刷新后 store 初始化时调用）
+  function restoreUploadedFileFromCache() {
+    if (uploadedFileRaw.value) return
+    try {
+      const raw = sessionStorage.getItem(UPLOAD_FILE_CACHE_KEY)
+      if (!raw) return
+      const { name, type, data } = JSON.parse(raw)
+      if (!data) return
+      const binary = atob(data)
+      const bytes = new Uint8Array(binary.length)
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+      const restored = new File([bytes], name, {
+        type: type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+      uploadedFileRaw.value = restored
+      // 同步文件名，保证前端展示与真实文件一致
+      if (name && !uploadedFileName.value) uploadedFileName.value = name
+    } catch {
+      // 缓存损坏时清除，避免残留脏数据
+      clearUploadFileCache()
+    }
+  }
+
   function setUploadedFile(file) {
     uploadedFileName.value = file.name
     uploadedFileRaw.value = file
+    // 持久化文件内容，供刷新后重建 File 对象
+    cacheUploadedFileRaw(file)
   }
   function setTaskInfo(info) {
     // 任务切换（更换文件 / 历史导入 / 重新上传）时重置部门选择，
@@ -80,6 +140,8 @@ export const useSchedulingStore = defineStore('scheduling', () => {
     uploadedFileRaw.value = null
     taskRemark.value = ''
     taskInfo.value = null
+    // 清空文件二进制缓存，避免残留占用会话存储
+    clearUploadFileCache()
     // 清空已解析数据
     sheetDataMap.value = {}
     parseError.value = ''
@@ -97,6 +159,10 @@ export const useSchedulingStore = defineStore('scheduling', () => {
   // 当前求解流程所选用的 APS 排程信息档案方案 id（来自数据上传页下拉选择），
   // 供模型构建页「前往APS排程信息档案」跳转时选中同一方案
   const apsArchiveId = ref(saved?.apsArchiveId ?? null)
+  // 监听方案选择变化，立即持久化，保证刷新页面后所选方案不丢失
+  watch(apsArchiveId, () => {
+    persistState()
+  })
 
   // —— 任务数据 ——
   // sheetDataMap: { [sheetName]: { columns, rows, annotated } }
@@ -850,6 +916,9 @@ export const useSchedulingStore = defineStore('scheduling', () => {
         })
     })
   }
+
+  // store 初始化时尝试从缓存重建上传文件对象（刷新后重建，保证「下一步」可正常上传）
+  restoreUploadedFileFromCache()
 
   return {
     // 步骤
