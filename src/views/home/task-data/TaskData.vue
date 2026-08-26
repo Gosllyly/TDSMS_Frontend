@@ -73,7 +73,7 @@
         <el-input
           v-model="keyword"
           class="search-input"
-          placeholder="搜索关键词..."
+          placeholder="支持搜索 物料编码、存货名称、规格"
           clearable
           @keyup.enter="handleSearch"
           @clear="handleSearch"

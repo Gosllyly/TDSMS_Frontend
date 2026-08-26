@@ -425,7 +425,8 @@ export function useModelBuild() {
         // 启动求解状态跟踪（设置 running 状态并启动轮询和计时器）
         schedulingStore.startSolve()
 
-        // 2 秒后调用 logs 接口获取初始日志并渲染到页面
+        // 2 秒后调用 logs 接口获取初始日志并渲染到页面；同时调用一次 status 接口，
+        // 令求解启动后的"快速调用步骤"与日志保持同步刷新一次求解状态
         const solveTaskId = result.data?.solveTaskId || schedulingStore.solveInfo?.solveTaskId
         if (solveTaskId) {
           setTimeout(async () => {
@@ -438,6 +439,12 @@ export function useModelBuild() {
               }
             } catch {
               // 初始日志查询失败不影响后续，轮询会自动恢复
+            }
+            // 在初始日志之后调用一次 status 接口，同步运行时长 / 可行解 / 终态等前端展示
+            try {
+              await schedulingStore.refreshSolveStatus()
+            } catch {
+              // 初始状态查询失败不影响后续，轮询会自动恢复
             }
           }, 2000)
         }

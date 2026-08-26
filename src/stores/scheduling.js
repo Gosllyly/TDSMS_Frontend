@@ -582,6 +582,45 @@ export const useSchedulingStore = defineStore('scheduling', () => {
 
     // 求解状态变更后立即持久化，确保刷新页面后仍能识别求解进行中
     persistState()
+
+    // —— 开始时补拉一次求解状态：保持现有双定时器轮询节奏不变，
+    // 仅在用户点击"开始求解"后立即同步一次 status 状态接口 ——
+    refreshSolveStatus()
+  }
+
+  // 拉取一次最新求解状态并据此更新本地运行时长 / 可行解标记 / 终态检测。
+  // 抽取为公共函数，供开始时补拉与轮询复用。
+  async function refreshSolveStatus() {
+    const sid = solveInfo.value?.solveTaskId
+    if (!sid || solveStatus.value !== 'running') return
+    try {
+      const res = await getSolveTask({ solveTaskId: sid })
+      const result = res?.data?.data
+      if (res?.data?.success && result) {
+        // 根据后端 startTime 更新运行时长（当前北京时间 - 任务开始时间）
+        if (result.startTime) {
+          const start = new Date(result.startTime).getTime()
+          if (!isNaN(start)) {
+            solveElapsed.value = Math.floor((Date.now() - start) / 1000)
+          }
+        }
+        // 更新是否有局部结果（可行解）
+        if (result.hasPartialResult !== undefined) {
+          hasFeasibleSolution.value = result.hasPartialResult
+        }
+        // 检测后端状态是否为终态：1=运行中, 2=已完成, 4=已停止, 其他=终态
+        const status = result.solveStatus
+        if (status !== undefined && status !== 1) {
+          if (status === 4) {
+            stopSolve()
+          } else {
+            finishSolve(status === 2)
+          }
+        }
+      }
+    } catch {
+      // 轮询失败静默处理
+    }
   }
 
   function pushLog(msg, type = 'prefix') {
@@ -983,6 +1022,7 @@ export const useSchedulingStore = defineStore('scheduling', () => {
     hasFeasibleSolution,
     isOptimal,
     startSolve,
+    refreshSolveStatus,
     stopSolve,
     finishSolve,
     resumePolling,

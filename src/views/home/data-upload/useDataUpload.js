@@ -443,7 +443,12 @@ export function useDataUpload() {
       }
       // 接口返回新生成的任务信息
       const taskData = result?.data || result || {}
-      schedulingStore.setUploadedFile({ name: taskData.fileName || row.fileName })
+      // 历史导入后后端已建立任务并返回 importId，文件已保存在服务端，
+      // 无需（也无法）重新上传本地文件字节，因此只更新展示用的文件名。
+      // 绝不能把 { name } 当作 File 存入 uploadedFileRaw，否则「下一步」会把该普通对象
+      // 塞进 FormData（序列化为 [object Object]）导致二次上传报错。
+      schedulingStore.uploadedFileName = taskData.fileName || row.fileName
+      schedulingStore.uploadedFileRaw = null
       schedulingStore.taskRemark = taskData.taskRemark || row.taskRemark || ''
       // 历史导入返回 taskId，同时作为 importId 供后续 /solve/start 使用
       if (taskData.taskId) {
