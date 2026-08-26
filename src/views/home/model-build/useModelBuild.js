@@ -446,7 +446,7 @@ export function useModelBuild() {
             } catch {
               // 初始状态查询失败不影响后续，轮询会自动恢复
             }
-          }, 2000)
+          }, 3000)
         }
 
         // 跳转到模型求解页

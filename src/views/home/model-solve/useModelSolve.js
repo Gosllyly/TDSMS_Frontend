@@ -6,6 +6,7 @@ import { SHIFT_DAYS_FIXED } from '../model-build/modelBuildDefaults'
 import {
   stopSolveTask as stopSolveApi,
   getSolveTask as getSolveTaskApi,
+  getSolveTaskLogs as getSolveTaskLogsApi,
   exportSolveTaskResult as exportSolveResultApi,
   previewSolveResultPdf as previewSolveResultApi,
 } from '@/api/scheduling'
@@ -221,6 +222,17 @@ export function useModelSolve() {
       // 兜底：已获得全局最优结果时视为存在可行解，保证停止后仍可导出
       if (hasFinalResult) {
         schedulingStore.hasFeasibleSolution = true
+      }
+
+      // 与状态接口同步调用一次 log 日志接口，确保停止瞬间的日志完整渲染
+      try {
+        const logRes = await getSolveTaskLogsApi({ solveTaskId, afterLogId: 0 })
+        const logs = logRes?.data?.data
+        if (logRes?.data?.success && Array.isArray(logs) && logs.length > 0) {
+          schedulingStore.applyBackendLogs(logs)
+        }
+      } catch {
+        // 日志查询失败不影响停止流程，轮询会自动恢复
       }
 
       if (hasFinalResult) {

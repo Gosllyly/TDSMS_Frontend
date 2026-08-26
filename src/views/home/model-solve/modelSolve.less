@@ -96,7 +96,9 @@
       display: flex;
       align-items: center;
       gap: 24px;
-      flex-wrap: wrap;
+      // 允许收缩，避免三个操作按钮被换行挤到第二行
+      flex-wrap: nowrap;
+      min-width: 0;
     }
 
     .status-info {
@@ -241,7 +243,8 @@
 
         &.time-value--small {
           font-size: 1rem;
-          font-weight: 500;
+          // 与"已运行时间"保持相同字重
+          font-weight: bold;
         }
 
         .syncing-hint {
