@@ -1348,6 +1348,9 @@ function onDeleteRow(row) {
     background: #eef1f6;
     color: #303133;
     font-weight: 600;
+    // 禁止表头文本自动换行，避免 2K 屏下列宽不足导致"序号"被断成两行
+    white-space: nowrap;
+    overflow: hidden;
   }
 
   // 操作列按钮组
