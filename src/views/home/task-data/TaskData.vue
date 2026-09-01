@@ -16,6 +16,7 @@
             placeholder="全部"
             multiple
             collapse-tags
+            collapse-tags-tooltip
             clearable
             :loading="filterOptionsLoading"
             popper-class="dept-select-popper"
@@ -33,6 +34,7 @@
             placeholder="全部"
             multiple
             collapse-tags
+            collapse-tags-tooltip
             clearable
             :loading="filterOptionsLoading"
             popper-class="dept-select-popper"
@@ -56,6 +58,7 @@
             placeholder="全部"
             multiple
             collapse-tags
+            collapse-tags-tooltip
             clearable
             :loading="filterOptionsLoading"
             popper-class="dept-select-popper"
