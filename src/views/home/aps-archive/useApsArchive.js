@@ -180,9 +180,12 @@ export function useApsArchive() {
     return planStateMap.value[planId]
   }
 
+  // 无激活方案时的共享空状态：保持引用稳定，避免每次读取都新建对象造成 watch 频繁触发与内存抖动
+  const emptyPlanState = reactive(createPlanState())
+
   // 当前激活方案的状态（始终返回一个可用对象，避免模板空值判断）
   const planState = computed(() => {
-    if (!activePlanId.value) return reactive(createPlanState())
+    if (!activePlanId.value) return emptyPlanState
     return ensurePlanState(activePlanId.value)
   })
 
@@ -704,14 +707,23 @@ export function useApsArchive() {
     saveApsDraftStates(drafts)
   }
 
-  // 监听草稿状态变化，防抖后持久化（避免编辑单元格时高频写入）
+  // 草稿持久化防抖：连续变更时仅最后一次生效，避免高频写入 localStorage
   let persistTimer = null
+  function schedulePersist() {
+    clearTimeout(persistTimer)
+    persistTimer = setTimeout(persistDraftStates, 300)
+  }
+
+  // 仅监听当前激活方案的持久化字段（tableData 深层变更由 deep 捕获），
+  // 不再深度监听全部方案的整棵状态树，避免每次击键递归遍历所有方案的数据、
+  // 编辑态、搜索态及原始文件对象等非持久化字段
   watch(
-    () => planStateMap.value,
-    () => {
-      clearTimeout(persistTimer)
-      persistTimer = setTimeout(persistDraftStates, 300)
-    },
+    () => [
+      planState.value.tableData,
+      planState.value.uploadedFileName,
+      planState.value.hasImported,
+    ],
+    () => schedulePersist(),
     { deep: true },
   )
 

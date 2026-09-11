@@ -188,14 +188,14 @@
 
                   <!-- 双行表头：第一行分组合并（配料/压片/...）+ 跨行列标签；第二行列标题 -->
                   <template #header="{ columns, headerIndex }">
-                    <template v-for="(col, idx) in columns" :key="col.key">
+                    <template v-for="col in columns" :key="col.key">
                       <!-- 第一行：分组的起始列渲染跨列合并单元格（宽度=组内列宽和），其余列不渲染 -->
                       <div
-                        v-if="headerIndex === 0 && (!col.group || isGroupStartCol(columns, idx))"
+                        v-if="headerIndex === 0 && (!col.group || col.groupStart)"
                         class="el-table-v2__header-cell aps-v2-header"
                         :class="{ 'aps-v2-header-group': !!col.group }"
                         :style="{
-                          width: (col.group ? groupWidth(columns, col) : col.width) + 'px',
+                          width: (col.group ? col.groupWidth : col.width) + 'px',
                           flexShrink: 0,
                           ...headerStyle,
                         }"
@@ -499,11 +499,14 @@ function tableRowHeight(scale) {
   return Math.round((ROW_LAYOUT.baseRowHeight + ROW_LAYOUT.perScale) * scale)
 }
 
+// 各分组的起始列 key 集合（仅起始列渲染第一行分组合并单元格）
+const GROUP_START_KEYS = new Set(COLUMN_GROUPS.map((g) => g.keys[0]))
+
 // 将 tableColumns 映射为 el-table-v2 的列配置：
 // - width 由自适应组件的 getColWidth 逐列计算（随容器缩放实时更新）
 // - 选择列固定左侧、操作列固定右侧；数据列标记分组归属与双行标题
 function buildV2Columns(getColWidth) {
-  return tableColumns.map((col) => {
+  const columns = tableColumns.map((col) => {
     const v2Col = {
       key: col.key,
       dataKey: col.prop,
@@ -518,29 +521,28 @@ function buildV2Columns(getColWidth) {
     }
     // 仅数据列参与分组合并（选择/操作列不分组）
     v2Col.group = COLUMN_GROUP_MAP[col.key] ?? null
+    // 分组合并仅由起始列渲染，预先标记避免模板内逐列 findIndex 的 O(n²) 查找
+    v2Col.groupStart = GROUP_START_KEYS.has(col.key)
     // 第二行标题：带副标题的列拆成两行显示
     const lines = MULTILINE_TITLES[col.key]
     v2Col.title = lines ? lines[0] : col.label
     v2Col.subtitle = lines ? lines[1] : ''
     return v2Col
   })
-}
-
-// 判断某列是否为所在分组的起始列（仅起始列渲染合并单元格，实现表头合并）
-function isGroupStartCol(columns, idx) {
-  const col = columns[idx]
-  if (!col.group) return true
-  const startIdx = columns.findIndex((c) => c.group === col.group)
-  return idx === startIdx
-}
-
-// 计算某列所在分组的列宽之和（用于第一行合并单元格宽度）
-function groupWidth(columns, col) {
-  return columns.filter((c) => c.group === col.group).reduce((sum, c) => sum + c.width, 0)
+  // 为各分组的起始列预计算组内列宽之和（第一行合并单元格宽度），
+  // 列宽已全部算好，模板直接读取 col.groupWidth，避免每次渲染 filter + reduce
+  for (const group of COLUMN_GROUPS) {
+    const startCol = columns.find((c) => c.key === group.keys[0])
+    if (!startCol) continue
+    startCol.groupWidth = group.keys.reduce(
+      (sum, key) => sum + (columns.find((c) => c.key === key)?.width ?? 0),
+      0,
+    )
+  }
+  return columns
 }
 
 const tableV2Ref = ref(null)
-const hscrollRef = ref(null)
 const trackRef = ref(null)
 const thumbRef = ref(null)
 
@@ -555,9 +557,12 @@ function rowClassName({ rowData }) {
 }
 
 // ================== 区块式选择 ==================
+// 选中行集合：由 selectedRows 派生，供行勾选判断 O(1) 查询，避免每次渲染 O(n) 遍历
+const selectedRowSet = computed(() => new Set(planState.value.selectedRows))
+
 // 勾选态由选中集合派生：判断某行是否处于选中集合中
 function isRowSelected(row) {
-  return planState.value.selectedRows.includes(row)
+  return selectedRowSet.value.has(row)
 }
 
 // 计算某行所在品种的连续区块：从该行向前后扩展，收集连续且品种相同的行
@@ -592,14 +597,14 @@ function onToggleBlock(row) {
 // 表头全选态：当前数据全部选中时为 true
 const isAllSelected = computed(() => {
   const rows = props.filteredTableData || []
-  return rows.length > 0 && rows.every((r) => planState.value.selectedRows.includes(r))
+  return rows.length > 0 && rows.every((r) => selectedRowSet.value.has(r))
 })
 
 // 表头半选态：部分行选中时显示半选样式
 const isIndeterminate = computed(() => {
   const rows = props.filteredTableData || []
   if (!rows.length) return false
-  const selectedCount = rows.filter((r) => planState.value.selectedRows.includes(r)).length
+  const selectedCount = rows.filter((r) => selectedRowSet.value.has(r)).length
   return selectedCount > 0 && selectedCount < rows.length
 })
 

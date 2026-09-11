@@ -183,13 +183,6 @@ export function useModelSolve() {
     return `${sec}秒`
   })
 
-  function formatElapsed(sec) {
-    const h = Math.floor(sec / 3600)
-    const m = Math.floor((sec % 3600) / 60)
-    const s = sec % 60
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  }
-
   function handleStart() {
     schedulingStore.startSolve()
     // ElMessage.info('求解已启动')
@@ -476,7 +469,6 @@ export function useModelSolve() {
     solveStartTimeText,
     maxSolveDurationText,
     // methods
-    formatElapsed,
     handleStart,
     handleStop,
     handleExport,

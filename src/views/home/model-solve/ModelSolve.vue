@@ -78,18 +78,8 @@
 
             <!-- 中间：3 列时间信息 -->
             <div class="status-time-grid">
-              <div class="time-item">
-                <div class="time-label">已运行时间</div>
-                <div class="time-value">
-                  <template v-if="schedulingStore.syncingElapsed">
-                    <el-icon class="is-loading"><Loading /></el-icon>
-                    <span class="syncing-hint">校准中...</span>
-                  </template>
-                  <template v-else>
-                    {{ formatElapsed(schedulingStore.solveElapsed) }}
-                  </template>
-                </div>
-              </div>
+              <!-- 已运行时间：每秒变化，由独立子组件渲染以隔离秒级重渲染 -->
+              <SolveElapsedDisplay />
               <div class="time-item">
                 <div class="time-label">最长求解时间</div>
                 <div class="time-value">{{ maxSolveDurationText }}</div>
@@ -281,17 +271,10 @@
 </template>
 
 <script setup>
-import {
-  VideoPause,
-  Download,
-  Back,
-  Tickets,
-  Loading,
-  InfoFilled,
-  View,
-} from '@element-plus/icons-vue'
+import { VideoPause, Download, Back, Tickets, InfoFilled, View } from '@element-plus/icons-vue'
 import { useModelSolve } from './useModelSolve'
 import { useStepNav } from '../useStepNav'
+import SolveElapsedDisplay from './SolveElapsedDisplay.vue'
 
 const {
   schedulingStore,
@@ -301,7 +284,6 @@ const {
   statusSubtitle,
   statusClass,
   canExport,
-  formatElapsed,
   handleStop,
   handleExport,
   // 预览结果
