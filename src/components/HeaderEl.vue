@@ -19,15 +19,6 @@
           <span class="header-tab-underline"></span>
         </div>
       </div>
-      <!-- 开发调试开关：跳过权限校验，后端未就绪时可访问受限页面 -->
-      <!-- <div
-        v-if="authStore.isLoggedIn"
-        class="dev-skip-auth"
-        title="开发调试用：开启后可访问账号管理等受限页面"
-      >
-        <span class="dev-skip-auth-label">跳过权限</span>
-        <el-switch v-model="skipAuth" size="small" @change="handleToggleSkip" />
-      </div> -->
       <div v-if="authStore.isLoggedIn" class="user-dropdown">
         <span class="user-info" @click="showMenu = !showMenu">
           <!-- 圆形头像（固定像素，不随 rem 缩放） -->
@@ -46,7 +37,7 @@
         </span>
         <!-- v-show 绑定 showMenu：点击头像切换显示，点击外部/菜单项后自动收起 -->
         <div v-show="showMenu" class="dropdown-menu" @click.stop>
-          <!-- 账号管理：管理员可见；开发调试开关开启时对所有人可见，便于联调 -->
+          <!-- 账号管理：管理员可见 -->
           <div v-if="isAdminVisible" class="dropdown-item" @click="goToAccount">
             <el-icon><UserFilled /></el-icon>
             <span>账号管理</span>
@@ -70,7 +61,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useSchedulingStore } from '@/stores/scheduling'
 import { useApsStore } from '@/stores/aps'
 import { logout as logoutApi } from '@/api/user'
-import { isSkipAuthEnabled, setSkipAuthEnabled } from '@/utils/authUser'
 
 const router = useRouter()
 const route = useRoute()
@@ -80,17 +70,8 @@ const apsStore = useApsStore()
 
 const showMenu = ref(false)
 
-// 开发调试开关：开启后绕过路由守卫，可访问账号管理等受限页面（状态持久化到 localStorage）
-const skipAuth = ref(isSkipAuthEnabled())
-
-// 账号管理入口可见性：真实管理员，或开发调试开关开启
-const isAdminVisible = computed(() => authStore.isAdmin || skipAuth.value)
-
-// 切换开发调试开关
-function handleToggleSkip(val) {
-  setSkipAuthEnabled(val)
-  ElMessage.success(val ? '已开启跳过权限，可访问任何页面' : '已关闭跳过权限')
-}
+// 账号管理入口可见性：仅真实管理员可见
+const isAdminVisible = computed(() => authStore.isAdmin)
 
 // 部门/角色信息：优先展示部门名称，其次取角色字段兜底
 const userDept = computed(() => authStore.user?.departmentName || '部门')
@@ -288,19 +269,6 @@ onBeforeUnmount(() => {
         &.active .header-tab-underline {
           transform: scaleX(1);
         }
-      }
-    }
-
-    // 开发调试开关：跳过权限校验（后端未就绪时用于联调）
-    .dev-skip-auth {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: #fff;
-
-      .dev-skip-auth-label {
-        font-size: 0.95rem;
-        white-space: nowrap;
       }
     }
 

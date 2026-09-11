@@ -12,10 +12,19 @@ export function readAuthSession() {
 
 export function writeAuthSession(data) {
   if (!data) {
-    sessionStorage.removeItem(AUTH_STORAGE_KEY)
+    // 清除登录态：存储被禁用（如隐私模式）时静默失败即可，不影响内存态清理
+    try {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY)
+    } catch {
+      // 忽略存储不可用的情况
+    }
     return
   }
-  sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data))
+  try {
+    sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(data))
+  } catch {
+    // 存储空间不足或存储被禁用时静默降级，避免中断登录流程（登录态仍保留在内存 store）
+  }
 }
 
 /**

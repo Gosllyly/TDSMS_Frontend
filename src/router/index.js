@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { readAuthSession, isTokenExpired } from '@/utils/authSession'
-import { isAuthAdmin, isSkipAuthEnabled } from '@/utils/authUser'
+import { isAuthAdmin } from '@/utils/authUser'
 import { useAuthStore } from '@/stores/auth'
 
 const routes = [
@@ -79,9 +79,8 @@ router.beforeEach(async (to, from) => {
   }
 
   // 管理员专属页面：非管理员无权访问，提示并退回上一页
-  // 开发调试开关开启（isSkipAuthEnabled）时跳过该校验，便于后端未就绪时联调
   if (to.meta?.requireAdmin) {
-    const isAdmin = isAuthAdmin(session?.user) || isSkipAuthEnabled()
+    const isAdmin = isAuthAdmin(session?.user)
     if (!isAdmin) {
       ElMessage.warning('无权访问该页面，请联系管理员')
       return from.path === to.path ? '/upload' : false

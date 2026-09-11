@@ -4,8 +4,8 @@ import router from '@/router'
 import { readAuthSession } from '@/utils/authSession'
 import { useAuthStore } from '@/stores/auth'
 
+// 登录相关接口：请求不附加 token、401/403 时不跳转登录页
 const skipAuthPaths = ['/auth/login']
-const skipAuthRedirectPaths = ['/auth/login']
 let authRedirecting = false
 
 const service = axios.create({
@@ -33,7 +33,8 @@ service.interceptors.request.use(
     return config
   },
   (error) => {
-    console.error('请求错误:', error)
+    // 仅打印脱敏后的 message，避免完整 error 对象（含 URL/headers/token 等）暴露到控制台
+    console.error('请求配置错误:', error?.message ?? error)
     return Promise.reject(error)
   },
 )
@@ -53,7 +54,7 @@ service.interceptors.response.use(
     // 后端将登录态失效统一返回 403（部分场景返回 401），两者都需要跳转登录页
     if (response?.status === 401 || response?.status === 403) {
       const requestUrl = error.config?.url ?? ''
-      const isAuthUrl = skipAuthRedirectPaths.some((p) => requestUrl.includes(p))
+      const isAuthUrl = skipAuthPaths.some((p) => requestUrl.includes(p))
       if (!isAuthUrl && !authRedirecting) {
         authRedirecting = true
         // 清除登录状态（sessionStorage + Pinia store），保持两端状态一致
