@@ -1,0 +1,289 @@
+@import '@/styles/variables.less';
+
+.aps-archive-page {
+  // background-color: #f4f7fc;
+  // 独立页可用高度 = 100vh - 顶部导航 80px - 上下内边距 20px*2，避免内容溢出产生多余滚动条
+  // 必须使用确定高度（height 而非 min-height）：整条 flex 高度链路变为确定高度后，
+  // 虚拟表格（el-auto-resizer + el-table-v2）的高度测量不再与自身内容互相反馈，
+  // 避免浏览器缩放时表格内容把容器撑得越来越高
+  height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+
+  .page-header {
+    margin-bottom: 20px;
+    // 标题组与导入按钮左右分布；按钮通过 align-items: flex-end 垂直靠底，实现右下角布局
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+
+    .page-header-left {
+      min-width: 0;
+
+      .page-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #303133;
+        margin: 0 0 6px 0;
+      }
+      .page-desc {
+        font-size: 16px;
+        color: #909399;
+        margin: 0;
+      }
+    }
+
+    .page-header-right {
+      // 不参与宽度伸缩，保持按钮原始尺寸位于右侧
+      flex-shrink: 0;
+
+      // 导入表格按钮：整体放大——加高、加宽、增大字号与图标间距，突出页面主操作入口
+      .aps-btn-import {
+        height: 40px;
+        padding: 0 24px;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        :deep(.el-icon) {
+          font-size: 18px;
+        }
+      }
+    }
+  }
+
+  .archive-layout {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    min-height: 0;
+
+    // ===== 左侧：方案列表面板 =====
+    .archive-sidebar {
+      flex-shrink: 0;
+      width: 240px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      // 底部预留空间，避免固定操作栏遮挡列表末尾内容
+      padding: 5px 0 45px;
+      box-sizing: border-box;
+      border: 1.6px solid #d8e2ef;
+
+      .plan-list {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+
+      .plan-list-item {
+        height: 60px;
+        // 保持固定高度不被压缩：空间不足时让列表容器出现竖向滚动条，而不是压缩项高度
+        flex-shrink: 0;
+        padding: 0 12px 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        // border-radius: 4px;
+        color: @text-dark;
+        font-size: 1rem;
+        transition:
+          background 0.15s,
+          color 0.15s;
+
+        .plan-list-name {
+          flex: 1;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        // 名称编辑输入框：填满名称区域，占满左侧空间
+        .plan-list-edit-input {
+          flex: 1;
+          min-width: 0;
+
+          :deep(.el-input__wrapper) {
+            height: 32px;
+            border-radius: 4px;
+            // 与右侧对号确认图标保持间距
+            margin-right: 10px;
+          }
+        }
+
+        .plan-list-edit,
+        .plan-list-confirm {
+          font-size: 1rem;
+          color: #c0c4cc;
+          opacity: 0;
+          transition:
+            opacity 0.15s,
+            color 0.15s;
+
+          &:hover {
+            color: @brand-primary;
+          }
+        }
+
+        // 编辑按钮与删除按钮保持间距
+        .plan-list-edit {
+          margin-right: 10px;
+        }
+
+        // 提交更新期间：方案模块整体置灰 + 屏蔽点击 + 旋转 loading 图标
+        &.plan-updating {
+          pointer-events: none;
+          cursor: not-allowed;
+
+          .plan-list-name,
+          .plan-list-edit-input :deep(.el-input__wrapper) {
+            color: #c0c4cc;
+          }
+
+          .plan-list-loading {
+            font-size: 1rem;
+            color: #c0c4cc;
+          }
+        }
+
+        .plan-list-loading {
+          font-size: 1rem;
+          color: #c0c4cc;
+        }
+
+        .plan-list-confirm {
+          &:hover {
+            color: #67c23a;
+          }
+        }
+
+        .plan-list-del {
+          font-size: 1rem;
+          color: #c0c4cc;
+          opacity: 0;
+          transition:
+            opacity 0.15s,
+            color 0.15s;
+
+          &:hover {
+            color: #f56c6c;
+          }
+        }
+
+        &:hover:not(.active) {
+          background: @brand-primary-light;
+          .plan-list-edit,
+          .plan-list-del {
+            opacity: 1;
+          }
+        }
+
+        &.active {
+          background: @brand-primary-light;
+          color: @brand-primary;
+          font-weight: 600;
+          position: relative;
+          .plan-list-edit,
+          .plan-list-del {
+            opacity: 1;
+            color: @brand-primary;
+          }
+          .plan-list-confirm {
+            opacity: 1;
+            color: @brand-primary;
+          }
+          &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0px;
+            bottom: 0px;
+            width: 3px;
+            background: @brand-primary;
+            border-radius: 2px;
+          }
+        }
+      }
+
+      .sidebar-footer {
+        // 与右侧数据面板底部操作栏同款：固定定位显示在最上层，便于随时操作
+        position: fixed;
+        left: 20px;
+        width: 240px;
+        bottom: 0;
+        z-index: 1000;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 20px;
+        background: #fff;
+        border-top: 1px solid #e4e7ed;
+        box-shadow: 0 -2px 12px 0 rgba(0, 0, 0, 0.08);
+
+        .btn-add-plan {
+          width: 100%;
+          height: 40px;
+          font-size: 1rem;
+          color: @brand-primary;
+          border-color: @brand-primary;
+          background: #fff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+
+          &:hover {
+            color: #fff;
+            background: @brand-primary;
+            border-color: @brand-primary;
+          }
+        }
+      }
+    }
+
+    // ===== 右侧主体：动态切换导入/数据面板 =====
+    .archive-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+
+      // 未上传：虚线拖拽上传区域（暂时仅作展示，不允许拖拽/点击上传）
+      .aps-upload-drop-zone {
+        flex: 1;
+        min-height: 0;
+        background: #fff;
+        border: 2px dashed #b6d1ff;
+        border-radius: 8px;
+        box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: default;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+    }
+  }
+
+  // 全局隐藏的文件输入
+  .aps-global-file-input {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
