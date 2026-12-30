@@ -55,7 +55,8 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // 传入 BASE_URL（= vite 的 base，子路径部署为 /tdsms/），否则刷新 /tdsms/login 会掉回根 /login
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 })
 

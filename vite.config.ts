@@ -9,7 +9,12 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import postcssPxToRem from 'postcss-pxtorem'
 
 export default defineConfig(() => {
+  // 开发环境代理目标（服务器上后端 runserver 端口）；本地联调改用注释那行
+  const proxyTarget = 'http://60.205.199.162:8007'
+  // const proxyTarget = 'http://192.168.3.72:8000'
   return {
+    // 子路径部署：线上入口 http://60.205.199.162/tdsms/，资源前缀变为 /tdsms/assets/
+    base: '/tdsms/',
     plugins: [
       vue(),
       // 自动导入 vue / vue-router 的 API（ref、reactive、useRouter 等），无需手动 import
@@ -34,15 +39,12 @@ export default defineConfig(() => {
       host: '0.0.0.0',
       open: true,
       proxy: {
-        // 开发环境代理：将 /tdsms 转发到后端，解决浏览器 CORS 限制
-        // 前端8006 后端8007，ip不变
-        '/tdsms': {
-          //服务器
-          target: 'http://60.205.199.162:8007',
-
-          //本地
-          // target: 'http://192.168.3.72:8000',
+        // 接口走 /tdsms/api 标记，避免与静态 SPA 在 nginx 里撞车。
+        // 这里复刻线上 nginx：把 /tdsms/api 前缀换成 /tdsms 再转给后端（:8007），后端本身不认 /api。
+        '/tdsms/api': {
+          target: proxyTarget,
           changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/tdsms\/api/, '/tdsms'),
         },
       },
     },

@@ -9,8 +9,9 @@ const skipAuthPaths = ['/auth/login']
 let authRedirecting = false
 
 const service = axios.create({
-  // 开发环境使用相对路径，走 Vite 代理；生产环境可在打包时通过环境变量注入
-  baseURL: '/tdsms',
+  // 子路径部署：前端入口与后端共用 /tdsms 前缀，为避免静态与 API 在 nginx 里撞车，API 单独走 /tdsms/api
+  // 开发走 vite 代理（见 vite.config.ts），生产由 nginx 把 /tdsms/api 剥成 /tdsms 反代到后端 :8007
+  baseURL: '/tdsms/api',
   timeout: 600000,
 })
 
@@ -67,11 +68,11 @@ service.interceptors.response.use(
           const navResult = await router.replace('/login')
           if (navResult) {
             // 导航失败（如被守卫拦截），降级使用 location.href 强制跳转
-            window.location.href = '/login'
+            window.location.href = `${import.meta.env.BASE_URL}login`
           }
         } catch {
           // router 抛出异常时降级使用 location.href
-          window.location.href = '/login'
+          window.location.href = `${import.meta.env.BASE_URL}login`
         } finally {
           authRedirecting = false
         }
